@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ event.title }} | TicketFlash{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <span class="badge">{{ event.category.name|default:"ทั่วไป" }}</span>
+        <h1>{{ event.title }}</h1>
+        <p>{{ event.description|default:"ไม่มีรายละเอียดเพิ่มเติม" }}</p>
+        <hr>
+        <p><strong>ราคาบัตร:</strong> {{ event.price|floatformat:2 }} บาท</p>
+        <p><strong>จำนวนบัตรคงเหลือ:</strong> {{ event.available_tickets }} ใบ</p>
+
+        {% if event.available_tickets > 0 %}
+            <a href="{% url 'order-create' event.pk %}" class="btn">ดำเนินการสั่งซื้อตั๋ว</a>
+        {% else %}
+            <span class="btn btn-disabled">บัตรจำหน่ายหมดแล้ว (Sold Out)</span>
+        {% endif %}
+        <a href="{% url 'event-home' %}" style="margin-left: 1rem;">กลับหน้าหลัก</a>
+    </div>
+{% endblock %}

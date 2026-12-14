@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}จองตั๋ว: {{ event.title }}{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <h2>แบบฟอร์มสั่งซื้อตั๋วคอนเสิร์ต</h2>
+        <p><strong>งานคอนเสิร์ต:</strong> {{ event.title }} ({{ event.price|floatformat:2 }} บาท/ใบ)</p>
+        <p><strong>คงเหลือ:</strong> {{ event.available_tickets }} ใบ</p>
+        <hr>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+
+            {% if form.errors %}
+                <div class="alert-error">
+                    กรุณาตรวจสอบข้อมูลให้ถูกต้องตามคำแนะนำด้านล่าง
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.errors %}
+                        <small style="color: #b91c1c;">{{ field.errors|striptags }}</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn">ยืนยันการสั่งซื้อ</button>
+            <a href="{% url 'event-detail' event.pk %}" style="margin-left: 1rem;">ยกเลิก</a>
+        </form>
+    </div>
+{% endblock %}

@@ -1,8 +1,0 @@
-Found 8 test(s).
-System check identified no issues (0 silenced).
-..Table API unavailable
-......
-----------------------------------------------------------------------
-Ran 8 tests in 0.113s
-
-OK

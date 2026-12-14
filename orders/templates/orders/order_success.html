@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}บันทึกคำสั่งซื้อสำเร็จ | TicketFlash{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <h2 style="color: #15803d;">บันทึกคำสั่งซื้อเรียบร้อยแล้ว!</h2>
+        <p><strong>รหัสคำสั่งซื้อ:</strong> #{{ order.id }}</p>
+        <p><strong>คอนเสิร์ต:</strong> {{ order.event.title }}</p>
+        <p><strong>อีเมลผู้จอง:</strong> {{ order.customer_email }}</p>
+        <p><strong>จำนวน:</strong> {{ order.quantity }} ใบ</p>
+        <p><strong>ยอดชำระรวม:</strong> {{ total_price|floatformat:2 }} บาท</p>
+        <hr>
+        <a href="{% url 'payment-checkout' %}" class="btn">ไปหน้าชำระเงิน (Payments App)</a>
+        <a href="{% url 'event-home' %}" style="margin-left: 1rem;">กลับหน้าหลัก</a>
+    </div>
+{% endblock %}
