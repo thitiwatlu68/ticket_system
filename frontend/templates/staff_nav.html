@@ -1,0 +1,8 @@
+<header class="app-header">
+  <a class="wordmark" href="{% url request.resolver_match.url_name %}">ครัวนนท์<span class="header-role">{{ title }}</span></a>
+  <div class="header-actions">
+    <span id="conn" class="connection-pill">กำลังเชื่อมต่อ</span>
+    <span id="whoami" class="staff-name"></span>
+    <button class="icon-button" onclick="Auth.logout()" aria-label="ออกจากระบบ" title="ออกจากระบบ"><i class="bi bi-box-arrow-right"></i></button>
+  </div>
+</header>

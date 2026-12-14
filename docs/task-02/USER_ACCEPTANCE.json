@@ -1,0 +1,35 @@
+{
+  "status": "accepted",
+  "review_scope": "Target business flow summarized in the confirmation question; not a claim of full technical review by named team members",
+  "reviewer": "ผู้ใช้ในบทสนทนานี้ (ไม่ได้ระบุชื่อผู้ทบทวน)",
+  "date": "2026-12-12",
+  "timezone": "Asia/Bangkok",
+  "source": "Explicit user reply to request_user_input_async in this conversation",
+  "question_item_id": "[\"request_user_input_async\",\"call_39e64170e97e4ee6a78995bd76a7a364\",0]",
+  "answer": "ยืนยันรับแบบเป้าหมายตามนี้",
+  "accepted_flow": [
+    "ลูกค้าเลือกหลายวัตถุดิบ",
+    "ครัวทำแยกรายจาน",
+    "ลูกค้าแจ้งชำระและรอตรวจในหน้าบิล",
+    "พนักงานยืนยันเงินจริง",
+    "ปิดบิล",
+    "รอเคลียร์",
+    "พนักงานเคลียร์โต๊ะ"
+  ],
+  "accepted_features": [
+    "ย้ายโต๊ะ",
+    "รวมบิล",
+    "แยกบิล",
+    "รับเงินบางส่วน"
+  ],
+  "excluded_features": [
+    "แต้มสะสม",
+    "สต็อกจำนวน"
+  ],
+  "target_artifact_sha256": {
+    "TARGET_DESIGN.md": "671070158a48fccdec16c75fe0cfc3945a5776a244494ffdc8209a9e84ab4748",
+    "openapi-target.json": "58f394e15c28b656d6ee7f7d8553f4059394a900b0da8de0810471c859918328"
+  },
+  "named_team_reviews": "pending",
+  "github_publication_authorized": false
+}

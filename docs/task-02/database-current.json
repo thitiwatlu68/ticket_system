@@ -1,0 +1,1694 @@
+{
+  "tables": [
+    {
+      "name": "app_settings"
+    },
+    {
+      "name": "availability_logs"
+    },
+    {
+      "name": "catalog_migrations"
+    },
+    {
+      "name": "categories"
+    },
+    {
+      "name": "expense_categories"
+    },
+    {
+      "name": "expenses"
+    },
+    {
+      "name": "ingredients"
+    },
+    {
+      "name": "members"
+    },
+    {
+      "name": "menu_items"
+    },
+    {
+      "name": "menu_option_groups"
+    },
+    {
+      "name": "menu_options"
+    },
+    {
+      "name": "order_item_options"
+    },
+    {
+      "name": "order_items"
+    },
+    {
+      "name": "order_status_logs"
+    },
+    {
+      "name": "orders"
+    },
+    {
+      "name": "payments"
+    },
+    {
+      "name": "point_logs"
+    },
+    {
+      "name": "receipts"
+    },
+    {
+      "name": "table_sessions"
+    },
+    {
+      "name": "tables"
+    },
+    {
+      "name": "users"
+    }
+  ],
+  "columns": [
+    {
+      "table_name": "app_settings",
+      "name": "key",
+      "type": "character varying(50)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "app_settings",
+      "name": "value",
+      "type": "character varying(200)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "app_settings",
+      "name": "description",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('availability_logs_id_seq'::regclass)"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "menu_item_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "status",
+      "type": "availability",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "changed_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "changed_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "catalog_migrations",
+      "name": "name",
+      "type": "text",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "catalog_migrations",
+      "name": "applied_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "categories",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('categories_id_seq'::regclass)"
+    },
+    {
+      "table_name": "categories",
+      "name": "name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "categories",
+      "name": "sort_order",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "0"
+    },
+    {
+      "table_name": "categories",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('expense_categories_id_seq'::regclass)"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "expenses",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('expenses_id_seq'::regclass)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expense_date",
+      "type": "date",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "expenses",
+      "name": "category_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "expenses",
+      "name": "amount",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "expenses",
+      "name": "note",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "expenses",
+      "name": "created_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "expenses",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('ingredients_id_seq'::regclass)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "ingredients",
+      "name": "unit",
+      "type": "character varying(20)",
+      "not_null": true,
+      "default_value": "'หน่วย'::character varying"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "status",
+      "type": "stock_status",
+      "not_null": true,
+      "default_value": "'available'::stock_status"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "updated_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "ingredients",
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "members",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('members_id_seq'::regclass)"
+    },
+    {
+      "table_name": "members",
+      "name": "phone",
+      "type": "character varying(15)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "members",
+      "name": "display_name",
+      "type": "character varying(100)",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "members",
+      "name": "points",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "0"
+    },
+    {
+      "table_name": "members",
+      "name": "pdpa_consent_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "members",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('menu_items_id_seq'::regclass)"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "category_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_items",
+      "name": "name",
+      "type": "character varying(150)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_items",
+      "name": "price",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_items",
+      "name": "availability",
+      "type": "availability",
+      "not_null": true,
+      "default_value": "'available'::availability"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('menu_option_groups_id_seq'::regclass)"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "menu_item_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "is_required",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "false"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "max_select",
+      "type": "smallint",
+      "not_null": true,
+      "default_value": "1"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('menu_options_id_seq'::regclass)"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "group_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_options",
+      "name": "name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "menu_options",
+      "name": "extra_price",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": "0"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "ingredient_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('order_item_options_id_seq'::regclass)"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "option_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "option_name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "extra_price",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": "0"
+    },
+    {
+      "table_name": "order_items",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('order_items_id_seq'::regclass)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "menu_item_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "item_name",
+      "type": "character varying(150)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "unit_price",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "quantity",
+      "type": "smallint",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "note",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "status",
+      "type": "item_status",
+      "not_null": true,
+      "default_value": "'pending'::item_status"
+    },
+    {
+      "table_name": "order_items",
+      "name": "claimed_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "order_items",
+      "name": "cooking_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "ready_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "served_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "cancelled_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "cancelled_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_items",
+      "name": "cancel_reason",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('order_status_logs_id_seq'::regclass)"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "order_item_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "from_status",
+      "type": "item_status",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "to_status",
+      "type": "item_status",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "changed_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "reason",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "changed_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "orders",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('orders_id_seq'::regclass)"
+    },
+    {
+      "table_name": "orders",
+      "name": "session_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "orders",
+      "name": "placed_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "orders",
+      "name": "note",
+      "type": "text",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "orders",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "payments",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('payments_id_seq'::regclass)"
+    },
+    {
+      "table_name": "payments",
+      "name": "session_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "payments",
+      "name": "method",
+      "type": "payment_method",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "payments",
+      "name": "amount",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "payments",
+      "name": "received_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "payments",
+      "name": "paid_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('point_logs_id_seq'::regclass)"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "member_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "point_logs",
+      "name": "session_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "point_logs",
+      "name": "points",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "point_logs",
+      "name": "reason",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "point_logs",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "receipts",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('receipts_id_seq'::regclass)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "session_id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipt_no",
+      "type": "character varying(30)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "receipts",
+      "name": "total_amount",
+      "type": "numeric(10,2)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "receipts",
+      "name": "issued_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('table_sessions_id_seq'::regclass)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "type",
+      "type": "session_type",
+      "not_null": true,
+      "default_value": "'dine_in'::session_type"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "qr_token",
+      "type": "character varying(64)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "status",
+      "type": "session_status",
+      "not_null": true,
+      "default_value": "'open'::session_status"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "opened_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "opened_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "bill_requested_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "closed_by",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "closed_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "member_id",
+      "type": "integer",
+      "not_null": false,
+      "default_value": null
+    },
+    {
+      "table_name": "tables",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('tables_id_seq'::regclass)"
+    },
+    {
+      "table_name": "tables",
+      "name": "table_no",
+      "type": "character varying(10)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "tables",
+      "name": "seats",
+      "type": "smallint",
+      "not_null": true,
+      "default_value": "4"
+    },
+    {
+      "table_name": "tables",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "users",
+      "name": "id",
+      "type": "integer",
+      "not_null": true,
+      "default_value": "nextval('users_id_seq'::regclass)"
+    },
+    {
+      "table_name": "users",
+      "name": "username",
+      "type": "character varying(50)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "users",
+      "name": "password_hash",
+      "type": "character varying(255)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "users",
+      "name": "full_name",
+      "type": "character varying(100)",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "users",
+      "name": "role",
+      "type": "user_role",
+      "not_null": true,
+      "default_value": null
+    },
+    {
+      "table_name": "users",
+      "name": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default_value": "true"
+    },
+    {
+      "table_name": "users",
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default_value": "now()"
+    }
+  ],
+  "constraints": [
+    {
+      "table_name": "app_settings",
+      "name": "app_settings_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (key)"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "availability_logs_changed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "availability_logs_menu_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "availability_logs_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "catalog_migrations",
+      "name": "catalog_migrations_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (name)"
+    },
+    {
+      "table_name": "categories",
+      "name": "categories_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table_name": "categories",
+      "name": "categories_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "expense_categories_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "expense_categories_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expenses_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount > (0)::numeric))"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expenses_category_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (category_id) REFERENCES expense_categories(id)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expenses_created_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expenses_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "ingredients_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "ingredients_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "ingredients_updated_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "members",
+      "name": "members_phone_key",
+      "type": "u",
+      "definition": "UNIQUE (phone)"
+    },
+    {
+      "table_name": "members",
+      "name": "members_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "members",
+      "name": "members_points_check",
+      "type": "c",
+      "definition": "CHECK ((points >= 0))"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "menu_items_category_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id)"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "menu_items_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "menu_items_price_check",
+      "type": "c",
+      "definition": "CHECK ((price >= (0)::numeric))"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "menu_option_groups_max_select_check",
+      "type": "c",
+      "definition": "CHECK ((max_select >= 1))"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "menu_option_groups_menu_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "menu_option_groups_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "menu_options_extra_price_check",
+      "type": "c",
+      "definition": "CHECK ((extra_price >= (0)::numeric))"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "menu_options_group_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (group_id) REFERENCES menu_option_groups(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "menu_options_ingredient_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (ingredient_id) REFERENCES ingredients(id)"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "menu_options_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_options_extra_price_check",
+      "type": "c",
+      "definition": "CHECK ((extra_price >= (0)::numeric))"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_options_option_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (option_id) REFERENCES menu_options(id)"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_options_order_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_options_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "chk_cancel_fields",
+      "type": "c",
+      "definition": "CHECK (((status <> 'cancelled'::item_status) OR ((cancelled_at IS NOT NULL) AND (cancel_reason IS NOT NULL))))"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_cancelled_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_claimed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (claimed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_menu_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (menu_item_id) REFERENCES menu_items(id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_order_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_quantity_check",
+      "type": "c",
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_unit_price_check",
+      "type": "c",
+      "definition": "CHECK ((unit_price >= (0)::numeric))"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "order_status_logs_changed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "order_status_logs_order_item_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (order_item_id) REFERENCES order_items(id) ON DELETE CASCADE"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "order_status_logs_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "orders",
+      "name": "orders_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "orders",
+      "name": "orders_placed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (placed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "orders",
+      "name": "orders_session_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (session_id) REFERENCES table_sessions(id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_amount_check",
+      "type": "c",
+      "definition": "CHECK ((amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_received_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (received_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_session_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (session_id) REFERENCES table_sessions(id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_session_id_key",
+      "type": "u",
+      "definition": "UNIQUE (session_id)"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "point_logs_member_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (member_id) REFERENCES members(id)"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "point_logs_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "point_logs_session_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (session_id) REFERENCES table_sessions(id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_receipt_no_key",
+      "type": "u",
+      "definition": "UNIQUE (receipt_no)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_session_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (session_id) REFERENCES table_sessions(id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_session_id_key",
+      "type": "u",
+      "definition": "UNIQUE (session_id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_total_amount_check",
+      "type": "c",
+      "definition": "CHECK ((total_amount >= (0)::numeric))"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "chk_session_closed",
+      "type": "c",
+      "definition": "CHECK (((status = 'closed'::session_status) = (closed_at IS NOT NULL)))"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "chk_session_table",
+      "type": "c",
+      "definition": "CHECK ((((type = 'dine_in'::session_type) AND (table_id IS NOT NULL)) OR ((type = 'takeaway'::session_type) AND (table_id IS NULL))))"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_closed_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (closed_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_member_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (member_id) REFERENCES members(id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_opened_by_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (opened_by) REFERENCES users(id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_qr_token_key",
+      "type": "u",
+      "definition": "UNIQUE (qr_token)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_table_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (table_id) REFERENCES tables(id)"
+    },
+    {
+      "table_name": "tables",
+      "name": "tables_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "tables",
+      "name": "tables_seats_check",
+      "type": "c",
+      "definition": "CHECK ((seats > 0))"
+    },
+    {
+      "table_name": "tables",
+      "name": "tables_table_no_key",
+      "type": "u",
+      "definition": "UNIQUE (table_no)"
+    },
+    {
+      "table_name": "users",
+      "name": "users_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table_name": "users",
+      "name": "users_username_key",
+      "type": "u",
+      "definition": "UNIQUE (username)"
+    }
+  ],
+  "indexes": [
+    {
+      "table_name": "app_settings",
+      "name": "app_settings_pkey",
+      "definition": "CREATE UNIQUE INDEX app_settings_pkey ON public.app_settings USING btree (key)"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "availability_logs_pkey",
+      "definition": "CREATE UNIQUE INDEX availability_logs_pkey ON public.availability_logs USING btree (id)"
+    },
+    {
+      "table_name": "availability_logs",
+      "name": "idx_avail_logs",
+      "definition": "CREATE INDEX idx_avail_logs ON public.availability_logs USING btree (menu_item_id, changed_at)"
+    },
+    {
+      "table_name": "catalog_migrations",
+      "name": "catalog_migrations_pkey",
+      "definition": "CREATE UNIQUE INDEX catalog_migrations_pkey ON public.catalog_migrations USING btree (name)"
+    },
+    {
+      "table_name": "categories",
+      "name": "categories_name_key",
+      "definition": "CREATE UNIQUE INDEX categories_name_key ON public.categories USING btree (name)"
+    },
+    {
+      "table_name": "categories",
+      "name": "categories_pkey",
+      "definition": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "expense_categories_name_key",
+      "definition": "CREATE UNIQUE INDEX expense_categories_name_key ON public.expense_categories USING btree (name)"
+    },
+    {
+      "table_name": "expense_categories",
+      "name": "expense_categories_pkey",
+      "definition": "CREATE UNIQUE INDEX expense_categories_pkey ON public.expense_categories USING btree (id)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "expenses_pkey",
+      "definition": "CREATE UNIQUE INDEX expenses_pkey ON public.expenses USING btree (id)"
+    },
+    {
+      "table_name": "expenses",
+      "name": "idx_expenses_date",
+      "definition": "CREATE INDEX idx_expenses_date ON public.expenses USING btree (expense_date)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "ingredients_name_key",
+      "definition": "CREATE UNIQUE INDEX ingredients_name_key ON public.ingredients USING btree (name)"
+    },
+    {
+      "table_name": "ingredients",
+      "name": "ingredients_pkey",
+      "definition": "CREATE UNIQUE INDEX ingredients_pkey ON public.ingredients USING btree (id)"
+    },
+    {
+      "table_name": "members",
+      "name": "members_phone_key",
+      "definition": "CREATE UNIQUE INDEX members_phone_key ON public.members USING btree (phone)"
+    },
+    {
+      "table_name": "members",
+      "name": "members_pkey",
+      "definition": "CREATE UNIQUE INDEX members_pkey ON public.members USING btree (id)"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "idx_menu_items_category",
+      "definition": "CREATE INDEX idx_menu_items_category ON public.menu_items USING btree (category_id)"
+    },
+    {
+      "table_name": "menu_items",
+      "name": "menu_items_pkey",
+      "definition": "CREATE UNIQUE INDEX menu_items_pkey ON public.menu_items USING btree (id)"
+    },
+    {
+      "table_name": "menu_option_groups",
+      "name": "menu_option_groups_pkey",
+      "definition": "CREATE UNIQUE INDEX menu_option_groups_pkey ON public.menu_option_groups USING btree (id)"
+    },
+    {
+      "table_name": "menu_options",
+      "name": "menu_options_pkey",
+      "definition": "CREATE UNIQUE INDEX menu_options_pkey ON public.menu_options USING btree (id)"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "idx_item_options_item",
+      "definition": "CREATE INDEX idx_item_options_item ON public.order_item_options USING btree (order_item_id)"
+    },
+    {
+      "table_name": "order_item_options",
+      "name": "order_item_options_pkey",
+      "definition": "CREATE UNIQUE INDEX order_item_options_pkey ON public.order_item_options USING btree (id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "idx_items_created",
+      "definition": "CREATE INDEX idx_items_created ON public.order_items USING btree (created_at)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "idx_items_order",
+      "definition": "CREATE INDEX idx_items_order ON public.order_items USING btree (order_id)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "idx_items_status_created",
+      "definition": "CREATE INDEX idx_items_status_created ON public.order_items USING btree (status, created_at)"
+    },
+    {
+      "table_name": "order_items",
+      "name": "order_items_pkey",
+      "definition": "CREATE UNIQUE INDEX order_items_pkey ON public.order_items USING btree (id)"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "idx_status_logs_item",
+      "definition": "CREATE INDEX idx_status_logs_item ON public.order_status_logs USING btree (order_item_id)"
+    },
+    {
+      "table_name": "order_status_logs",
+      "name": "order_status_logs_pkey",
+      "definition": "CREATE UNIQUE INDEX order_status_logs_pkey ON public.order_status_logs USING btree (id)"
+    },
+    {
+      "table_name": "orders",
+      "name": "idx_orders_created",
+      "definition": "CREATE INDEX idx_orders_created ON public.orders USING btree (created_at)"
+    },
+    {
+      "table_name": "orders",
+      "name": "idx_orders_session",
+      "definition": "CREATE INDEX idx_orders_session ON public.orders USING btree (session_id)"
+    },
+    {
+      "table_name": "orders",
+      "name": "orders_pkey",
+      "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "idx_payments_paid_at",
+      "definition": "CREATE INDEX idx_payments_paid_at ON public.payments USING btree (paid_at)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_pkey",
+      "definition": "CREATE UNIQUE INDEX payments_pkey ON public.payments USING btree (id)"
+    },
+    {
+      "table_name": "payments",
+      "name": "payments_session_id_key",
+      "definition": "CREATE UNIQUE INDEX payments_session_id_key ON public.payments USING btree (session_id)"
+    },
+    {
+      "table_name": "point_logs",
+      "name": "point_logs_pkey",
+      "definition": "CREATE UNIQUE INDEX point_logs_pkey ON public.point_logs USING btree (id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_pkey",
+      "definition": "CREATE UNIQUE INDEX receipts_pkey ON public.receipts USING btree (id)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_receipt_no_key",
+      "definition": "CREATE UNIQUE INDEX receipts_receipt_no_key ON public.receipts USING btree (receipt_no)"
+    },
+    {
+      "table_name": "receipts",
+      "name": "receipts_session_id_key",
+      "definition": "CREATE UNIQUE INDEX receipts_session_id_key ON public.receipts USING btree (session_id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "idx_sessions_status",
+      "definition": "CREATE INDEX idx_sessions_status ON public.table_sessions USING btree (status)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_pkey",
+      "definition": "CREATE UNIQUE INDEX table_sessions_pkey ON public.table_sessions USING btree (id)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "table_sessions_qr_token_key",
+      "definition": "CREATE UNIQUE INDEX table_sessions_qr_token_key ON public.table_sessions USING btree (qr_token)"
+    },
+    {
+      "table_name": "table_sessions",
+      "name": "uq_one_active_session_per_table",
+      "definition": "CREATE UNIQUE INDEX uq_one_active_session_per_table ON public.table_sessions USING btree (table_id) WHERE ((status <> 'closed'::session_status) AND (table_id IS NOT NULL))"
+    },
+    {
+      "table_name": "tables",
+      "name": "tables_pkey",
+      "definition": "CREATE UNIQUE INDEX tables_pkey ON public.tables USING btree (id)"
+    },
+    {
+      "table_name": "tables",
+      "name": "tables_table_no_key",
+      "definition": "CREATE UNIQUE INDEX tables_table_no_key ON public.tables USING btree (table_no)"
+    },
+    {
+      "table_name": "users",
+      "name": "users_pkey",
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    },
+    {
+      "table_name": "users",
+      "name": "users_username_key",
+      "definition": "CREATE UNIQUE INDEX users_username_key ON public.users USING btree (username)"
+    }
+  ],
+  "enums": [
+    {
+      "name": "availability",
+      "values": [
+        "available",
+        "sold_out"
+      ]
+    },
+    {
+      "name": "item_status",
+      "values": [
+        "pending",
+        "cooking",
+        "ready",
+        "served",
+        "cancelled"
+      ]
+    },
+    {
+      "name": "payment_method",
+      "values": [
+        "cash",
+        "qr"
+      ]
+    },
+    {
+      "name": "session_status",
+      "values": [
+        "open",
+        "bill_requested",
+        "closed"
+      ]
+    },
+    {
+      "name": "session_type",
+      "values": [
+        "dine_in",
+        "takeaway"
+      ]
+    },
+    {
+      "name": "stock_status",
+      "values": [
+        "available",
+        "low",
+        "out"
+      ]
+    },
+    {
+      "name": "user_role",
+      "values": [
+        "front_staff",
+        "kitchen",
+        "owner"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "v_order_item_amounts",
+      "definition": " SELECT oi.id AS order_item_id,\n    o.session_id,\n    oi.menu_item_id,\n    oi.item_name,\n    oi.quantity,\n    oi.status,\n    oi.created_at,\n    ((oi.unit_price + COALESCE(opt.extra_sum, (0)::numeric)) * (oi.quantity)::numeric) AS line_total\n   FROM ((order_items oi\n     JOIN orders o ON ((o.id = oi.order_id)))\n     LEFT JOIN LATERAL ( SELECT sum(oio.extra_price) AS extra_sum\n           FROM order_item_options oio\n          WHERE (oio.order_item_id = oi.id)) opt ON (true));"
+    },
+    {
+      "name": "v_session_totals",
+      "definition": " SELECT s.id AS session_id,\n    (COALESCE(sum(v.line_total) FILTER (WHERE (v.status <> 'cancelled'::item_status)), (0)::numeric))::numeric(10,2) AS total_amount\n   FROM (table_sessions s\n     LEFT JOIN v_order_item_amounts v ON ((v.session_id = s.id)))\n  GROUP BY s.id;"
+    }
+  ],
+  "triggers": [
+    {
+      "table_name": "order_items",
+      "name": "trg_item_status_transition",
+      "definition": "CREATE TRIGGER trg_item_status_transition BEFORE UPDATE OF status ON public.order_items FOR EACH ROW EXECUTE FUNCTION check_item_status_transition()"
+    }
+  ]
+}

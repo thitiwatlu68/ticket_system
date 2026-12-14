@@ -1,0 +1,24 @@
+{% if request.resolver_match.url_name == 'front' %}
+<nav class="role-nav" aria-label="พนักงานหน้าร้าน">
+  <button class="active" data-front-view="tables" aria-current="page"><i class="bi bi-grid"></i><span>โต๊ะ</span></button>
+  <button data-front-view="orders"><i class="bi bi-clipboard"></i><span>ออเดอร์</span></button>
+  <button data-front-view="ready"><i class="bi bi-bag-check"></i><span>พร้อมเสิร์ฟ</span></button>
+  <button data-front-view="alerts" aria-label="แจ้งเตือน"><span class="nav-icon-wrap"><i class="bi bi-bell"></i><span id="frontAlertsBadge" class="nav-notification-badge" aria-hidden="true" hidden></span></span><span>แจ้งเตือน</span></button>
+</nav>
+<span id="frontAlertsAnnouncement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
+{% elif request.resolver_match.url_name == 'kitchen' %}
+<nav class="role-nav" aria-label="แม่ครัว">
+  <button class="active" data-kitchen-view="queue" aria-current="page" aria-label="คิวครัว"><span class="nav-icon-wrap"><i class="bi bi-fire"></i><span id="kitchenQueueBadge" class="nav-notification-badge" aria-hidden="true" hidden></span></span><span>คิวครัว</span></button>
+  <button data-kitchen-view="mine"><i class="bi bi-person"></i><span>งานของฉัน</span></button>
+  <button data-kitchen-view="ingredients"><i class="bi bi-basket"></i><span>วัตถุดิบ</span></button>
+  <button data-kitchen-view="late" aria-label="รอนาน"><span class="nav-icon-wrap"><i class="bi bi-clock"></i><span id="kitchenLateBadge" class="nav-notification-badge" aria-hidden="true" hidden></span></span><span>รอนาน</span></button>
+</nav>
+<span id="kitchenQueueAnnouncement" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></span>
+{% elif request.resolver_match.url_name == 'owner' %}
+<nav class="role-nav" aria-label="เจ้าของร้าน">
+  <button class="active" data-owner-nav="dash" aria-current="page"><i class="bi bi-house"></i><span>ภาพรวม</span></button>
+  <button data-owner-nav="reports"><i class="bi bi-bar-chart"></i><span>รายงาน</span></button>
+  <button data-owner-nav="menu"><i class="bi bi-sliders"></i><span>จัดการ</span></button>
+  <button data-owner-nav="settings"><i class="bi bi-gear"></i><span>ตั้งค่า</span></button>
+</nav>
+{% endif %}

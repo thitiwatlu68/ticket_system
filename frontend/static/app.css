@@ -1,0 +1,85 @@
+:root { --brand: #d9480f; --brand-dark: #a8360a; --brand-soft: #fff4e6; }
+body { background: #f6f4f1; font-family: "Leelawadee UI", "Sarabun", "Noto Sans Thai", Tahoma, system-ui, sans-serif; }
+.bg-brand { background: var(--brand) !important; }
+.text-brand { color: var(--brand) !important; }
+.btn-brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn-brand:hover, .btn-brand:focus { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+.btn-outline-brand { color: var(--brand); border-color: var(--brand); }
+.btn-outline-brand:hover { background: var(--brand); color: #fff; }
+.card { border: 0; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.money { font-variant-numeric: tabular-nums; }
+.pointer { cursor: pointer; }
+
+/* ผังโต๊ะ */
+.table-tile { border-radius: 14px; border: 2px solid #dee2e6; background: #fff; padding: .75rem; min-height: 112px;
+  cursor: pointer; transition: transform .08s, box-shadow .15s; position: relative; }
+.table-tile:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.table-tile .no { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+.table-tile.free { border-color: #51cf66; }
+.table-tile.free .no { color: #2f9e44; }
+.table-tile.busy { border-color: #ffa94d; background: #fff9f0; }
+.table-tile.bill { border-color: #fa5252; background: #fff5f5; animation: pulse 1.6s infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(250,82,82,.45); } 50% { box-shadow: 0 0 0 8px rgba(250,82,82,0); } }
+.tile-badge { position: absolute; top: -8px; right: -8px; }
+
+/* สถานะรายการ */
+.st { font-size: .78rem; padding: .25em .6em; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.st-pending { background: #e9ecef; color: #495057; }
+.st-cooking { background: #fff3bf; color: #8a6d00; }
+.st-ready { background: #d3f9d8; color: #2b8a3e; }
+.st-served { background: #d0ebff; color: #1864ab; }
+.st-cancelled { background: #ffe3e3; color: #c92a2a; text-decoration: line-through; }
+
+/* ครัว */
+.kcol-head { font-weight: 700; padding: .5rem .75rem; border-radius: 10px 10px 0 0; color: #fff; }
+.kcard { border-left: 6px solid #adb5bd; }
+.kcard.cooking { border-left-color: #fab005; }
+.kcard.overdue { border-left-color: #e03131; background: #fff5f5; }
+.kcard .big { font-size: 1.25rem; font-weight: 700; }
+.chip { display: inline-block; background: var(--brand-soft); color: var(--brand-dark); border-radius: 6px;
+  padding: .1rem .45rem; font-size: .8rem; margin: 0 .2rem .2rem 0; }
+
+/* ลูกค้า */
+.menu-item { background: #fff; border-radius: 12px; padding: .75rem 1rem; margin-bottom: .5rem; display: flex;
+  justify-content: space-between; align-items: center; gap: .75rem; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+.menu-item.soldout { opacity: .5; }
+.cat-chips { overflow-x: auto; white-space: nowrap; padding-bottom: .25rem; position: sticky; top: 56px; background: #f6f4f1; z-index: 5; }
+.cat-chips .btn { margin-right: .35rem; }
+.bottom-bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #dee2e6;
+  padding: .6rem 1rem; z-index: 20; box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
+.has-bottom-bar { padding-bottom: 84px; }
+
+/* ใบเสร็จ */
+.receipt { font-family: "Courier New", monospace; max-width: 340px; margin: 0 auto; font-size: .9rem; }
+.receipt hr { border-top: 1px dashed #333; opacity: 1; }
+.qr-box svg { width: 100%; max-width: 280px; height: auto; }
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  .no-print { display: none !important; }
+}
+.kpi .v { font-size: 1.7rem; font-weight: 700; }
+.table-sm td, .table-sm th { vertical-align: middle; }
+
+/* Responsive layout shared by Django pages; API logic stays in FastAPI. */
+img, svg { max-width: 100%; }
+.modal-body { overflow-wrap: anywhere; }
+.bottom-bar { padding-bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); }
+.has-bottom-bar { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 767.98px) {
+  .navbar { gap: .5rem; flex-wrap: wrap; }
+  .navbar-brand { font-size: 1rem; margin-right: 0; }
+  .navbar .gap-3 { gap: .5rem !important; }
+  .container-fluid { padding-left: 12px; padding-right: 12px; }
+  .btn, .form-control, .form-select { min-height: 44px; }
+  .btn-close { min-height: 24px; }
+  .modal-dialog { margin: 12px; }
+  .modal-dialog-scrollable { height: calc(100% - 24px); }
+  .bottom-bar .d-flex { flex-wrap: wrap; gap: .5rem; }
+  .table-tile .no { font-size: 1.35rem; }
+  .kcard .big { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-tile.bill { animation: none; }
+}

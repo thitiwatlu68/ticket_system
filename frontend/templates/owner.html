@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block nav %}{% include "staff_nav.html" %}{% endblock %}
+{% block body %}
+<div class="container-fluid py-3">
+  <div class="page-heading"><div><div class="eyebrow">หลังร้าน / ครัวนนท์</div><h1>ภาพรวมร้าน</h1><p>ยอดขาย การดำเนินงาน และข้อมูลร้านในที่เดียว</p></div></div>
+  <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto" id="tabs">
+    {% for k, icon, label in owner_tabs %}
+    <li class="nav-item"><button class="nav-link {% if forloop.first %}active{% endif %} text-nowrap" data-tab="{{ k }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</button></li>
+    {% endfor %}
+  </ul>
+
+  <!-- แดชบอร์ด -->
+  <div class="pane" id="p-dash">
+    <div class="card mb-3"><div class="card-body py-2 d-flex flex-wrap gap-2 align-items-center date-toolbar">
+      <b class="me-2"><i class="bi bi-calendar-range"></i> ช่วงวันที่</b>
+      <input type="date" id="dFrom" class="form-control form-control-sm w-auto"> ถึง <input type="date" id="dTo" class="form-control form-control-sm w-auto">
+      <button class="btn btn-sm btn-brand" id="dGo">แสดงรายงาน</button>
+      <div class="btn-group btn-group-sm ms-md-3"><button class="btn btn-outline-secondary" data-p="1">วันนี้</button><button class="btn btn-outline-secondary" data-p="7">7 วัน</button><button class="btn btn-outline-secondary" data-p="28">28 วัน</button></div>
+      <div class="ms-auto small text-muted" id="liveStrip"></div></div></div>
+    <div class="row g-3 mb-3 kpi" id="kpis"></div>
+    <div class="row g-3" id="reports-section">
+      <div class="col-xl-7"><div class="card h-100"><div class="card-body"><h6>1. สรุปยอดขายและรายรับ–รายจ่ายเบื้องต้น</h6><div style="height:300px"><canvas id="ch1"></canvas></div>
+        <div class="row small mt-2" id="r1extra"></div></div></div></div>
+      <div class="col-xl-5"><div class="card h-100"><div class="card-body"><h6>2. อันดับเมนูขายดี (จำนวนจาน)</h6><div style="height:300px"><canvas id="ch2"></canvas></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-body"><h6>2.1 ตารางเมนู: ขายดี / ทำเงิน / ไม่ทำยอด</h6><div style="max-height:340px;overflow:auto"><table class="table table-sm" id="t2"></table></div></div></div></div>
+      <div class="col-xl-6"><div class="card h-100"><div class="card-body"><h6>3. แนวโน้มการขาย (ค่าเฉลี่ยเคลื่อนที่ 7 วัน) เมนูขายดี 5 อันดับ</h6><div style="height:260px"><canvas id="ch3"></canvas></div>
+        <div id="r3trend" class="small mt-2"></div></div></div></div>
+      <div class="col-xl-5"><div class="card h-100"><div class="card-body"><h6>3.1 สถิติเมนูที่แจ้ง "หมด" บ่อย</h6><div style="height:240px"><canvas id="ch3b"></canvas></div></div></div></div>
+      <div class="col-xl-7"><div class="card h-100"><div class="card-body"><h6>4. ช่วงเวลาขายดี (Peak / Off-peak) จำนวนรายการเข้าคิวครัวรายชั่วโมง</h6><div style="height:240px"><canvas id="ch4"></canvas></div>
+        <div id="r4note" class="small mt-2"></div></div></div></div>
+    </div>
+  </div>
+
+  <div class="pane d-none" id="p-orders"></div>
+  <div class="pane d-none" id="p-menu"></div>
+  <div class="pane d-none" id="p-tables"></div>
+  <div class="pane d-none" id="p-users"></div>
+  <div class="pane d-none" id="p-expenses"></div>
+  <div class="pane d-none" id="p-ings"></div>
+  <div class="pane d-none" id="p-settings"></div>
+</div>
+{% endblock %}
+{% block script %}
+<script src="/static/vendor/chart.umd.js"></script>
+<script>
+if (!Auth.guard(["owner"])) throw 0;
+const loaders = {};
+let current = "dash";
+$$("#tabs button").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t) {
+  current = t;
+  $$("#tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
+  $$(".pane").forEach(p => p.classList.toggle("d-none", p.id !== "p-" + t));
+  loaders[t] && loaders[t]();
+}
+const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(okMsg, "success"); return r; } catch (e) { fail(e); return null; } };
+
+/* ============ แดชบอร์ด ============ */
+const charts = {};
+const COLORS = ["#d9480f", "#1c7ed6", "#2f9e44", "#9c36b5", "#f08c00", "#0b7285"];
+function chart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($("#" + id), cfg); }
+Chart.defaults.font.family = '"Leelawadee UI", Tahoma, sans-serif';
+$("#dTo").value = todayStr(); $("#dFrom").value = addDays(todayStr(), -27);
+$$("[data-p]").forEach(b => b.onclick = () => { $("#dTo").value = todayStr(); $("#dFrom").value = addDays(todayStr(), -(Number(b.dataset.p) - 1)); loaders.dash(); });
+$("#dGo").onclick = () => loaders.dash();
+
+loaders.dash = async () => {
+  const q = `?from=${$("#dFrom").value}&to=${$("#dTo").value}`;
+  try {
+    const [s, t, tr, ph, td] = await Promise.all([api("/reports/sales-summary" + q), api("/reports/top-menus" + q), api("/reports/trends" + q), api("/reports/peak-hours" + q), api("/reports/today")]);
+    $("#liveStrip").innerHTML = `วันนี้: ${td.bills} บิล ฿${money(td.revenue)} · คิว: รอ ${td.queue.pending} / ทำ ${td.queue.cooking} / รอเสิร์ฟ ${td.queue.ready} · โต๊ะเปิดอยู่ ${td.open_sessions}`;
+    const T = s.totals;
+    const kpi = (label, v, cls = "") => `<div class="col-6 col-md"><div class="card"><div class="card-body py-2"><div class="text-muted small">${label}</div><div class="v ${cls} money">${v}</div></div></div></div>`;
+    $("#kpis").innerHTML = kpi("ยอดขายสุทธิ (บาท)", money(T.revenue), "text-brand") + kpi("จำนวนบิล", money(T.bills)) + kpi("ยอดเฉลี่ยต่อบิล (บาท)", money(T.avg_per_bill)) +
+      kpi("ค่าใช้จ่ายรวม (บาท)", money(T.expenses)) + kpi("กำไรเบื้องต้น (บาท)", money(T.profit), T.profit >= 0 ? "text-success" : "text-danger");
+    const labels = s.days.map(d => d.date.slice(5));
+    chart("ch1", { data: { labels, datasets: [
+      { type: "bar", label: "ยอดขาย", data: s.days.map(d => d.revenue), backgroundColor: "#ffa94d", order: 3 },
+      { type: "line", label: "ค่าใช้จ่าย", data: s.days.map(d => d.expenses), borderColor: "#e03131", tension: .3, pointRadius: 1, order: 2 },
+      { type: "line", label: "กำไรเบื้องต้น", data: s.days.map(d => d.profit), borderColor: "#2f9e44", tension: .3, pointRadius: 1, order: 1 }] },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true } } } });
+    $("#r1extra").innerHTML = `<div class="col-md-6"><b>ค่าใช้จ่ายแยกหมวด</b><br>${s.by_expense_category.map(c => `${esc(c.category)}: ฿${money(c.amount)}`).join(" · ") || "-"}</div>
+      <div class="col-md-6"><b>ช่องทางชำระ</b><br>${s.by_method.map(m => `${PAY_TH[m.method]}: ${m.bills} บิล ฿${money(m.amount)}`).join(" · ") || "-"}</div>`;
+    const top = t.items.filter(i => i.qty > 0).slice(0, 10);
+    chart("ch2", { type: "bar", data: { labels: top.map(i => i.item_name), datasets: [{ label: "จำนวนจาน", data: top.map(i => i.qty), backgroundColor: "#d9480f" }] },
+      options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+    const low = [...t.items].reverse().slice(0, 5).map(i => i.menu_item_id);
+    $("#t2").innerHTML = `<thead><tr><th>#</th><th>เมนู</th><th class="text-end">จาน</th><th class="text-end">ยอดขาย</th><th class="text-end">อันดับทำเงิน</th></tr></thead><tbody>` +
+      t.items.map(i => `<tr class="${low.includes(i.menu_item_id) ? "table-warning" : ""}"><td>${i.rank_qty}</td><td>${esc(i.item_name)}${i.qty === 0 ? ' <span class="badge text-bg-secondary">ไม่มียอด</span>' : ""}</td><td class="text-end">${i.qty}</td><td class="text-end money">${money(i.revenue)}</td><td class="text-end">${i.rank_revenue}</td></tr>`).join("") + "</tbody>";
+    chart("ch3", { type: "line", data: { labels: (tr.series[0]?.points || []).map(p => p.date.slice(5)), datasets: tr.series.map((s2, i) => ({ label: s2.item_name, data: s2.points.map(p => p.sma7), borderColor: COLORS[i % 6], tension: .3, pointRadius: 0 })) },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true, title: { display: true, text: "จานต่อวัน (SMA 7 วัน)" } } } } });
+    const arrow = { up: '<span class="text-success">▲ ขายเพิ่มขึ้น</span>', down: '<span class="text-danger">▼ ขายลดลง</span>', flat: '<span class="text-muted">● ทรงตัว</span>' };
+    $("#r3trend").innerHTML = tr.series.map(s2 => `${esc(s2.item_name)}: ${arrow[s2.trend]}`).join(" · ") + (tr.series.length && tr.series[0].points.length < 14 ? '<div class="text-muted">* เลือกช่วงวันที่ ≥ 14 วันเพื่อดูทิศทางแนวโน้ม</div>' : "");
+    const so = tr.stockouts.slice(0, 8);
+    chart("ch3b", { type: "bar", data: { labels: so.map(x => x.item_name), datasets: [{ label: "จำนวนครั้งที่หมด", data: so.map(x => x.sold_out_count), backgroundColor: "#e03131" }] },
+      options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } } } } });
+    const col = { peak: "#e03131", normal: "#fab005", off_peak: "#adb5bd" };
+    const hrs = ph.hours.filter(h => h.hour >= 6 && h.hour <= 23);
+    chart("ch4", { type: "bar", data: { labels: hrs.map(h => String(h.hour).padStart(2, "0") + ":00"), datasets: [{ label: "รายการอาหาร", data: hrs.map(h => h.items), backgroundColor: hrs.map(h => col[h.level]) }] },
+      options: { maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+    const peaks = ph.hours.filter(h => h.level === "peak").map(h => String(h.hour).padStart(2, "0") + ":00");
+    $("#r4note").innerHTML = `<span class="badge" style="background:#e03131">Peak</span> <span class="badge" style="background:#fab005;color:#000">ปกติ</span> <span class="badge" style="background:#adb5bd">Off-peak</span> · ช่วง Peak: <b>${peaks.join(", ") || "-"}</b> (ใช้วางกำลังคนครัว/หน้าร้าน)`;
+  } catch (e) { fail(e); }
+};
+
+/* ============ ออเดอร์ ============ */
+loaders.orders = async () => {
+  const p = $("#p-orders");
+  if (!p.dataset.init) {
+    p.dataset.init = 1;
+    p.innerHTML = `<div class="card"><div class="card-body"><div class="d-flex flex-wrap gap-2 mb-3 align-items-center"><input type="date" id="oDate" class="form-control form-control-sm w-auto" value="${todayStr()}">
+      <select id="oStatus" class="form-select form-select-sm w-auto"><option value="">ทุกสถานะ</option>${Object.entries(STATUS_TH).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+      <button class="btn btn-sm btn-brand" id="oGo">ค้นหา</button><span class="text-muted small ms-2">เจ้าของแก้สถานะได้ทุกทาง (ต้องใส่เหตุผล และบันทึก log)</span></div>
+      <div class="table-responsive"><table class="table table-sm table-hover" id="oTable"></table></div></div></div>`;
+    $("#oGo").onclick = loaders.orders;
+  }
+  const rows = await act(() => api(`/admin/orders?date=${$("#oDate").value}${$("#oStatus").value ? "&status=" + $("#oStatus").value : ""}`));
+  if (!rows) return;
+  $("#oTable").innerHTML = `<thead><tr><th>เวลา</th><th>โต๊ะ</th><th>รายการ</th><th>สถานะ</th><th>บิล</th><th></th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${fmtTime(r.created_at)}</td><td>${r.table_no ? esc(r.table_no) : "กลับบ้าน"}</td><td>${esc(r.item_name)} x${r.quantity}</td>
+      <td>${stBadge(r.status)}${r.cancel_reason ? ` <small class="text-muted">${esc(r.cancel_reason)}</small>` : ""}</td><td>#${r.session_id} ${SESSION_TH[r.session_status]}</td>
+      <td class="text-end">${r.session_status !== "closed" ? `<button class="btn btn-sm btn-outline-secondary" data-ov="${r.id}">แก้สถานะ</button>` : ""}</td></tr>`).join("") + "</tbody>" +
+    (rows.length ? "" : '<caption class="text-center">ไม่พบรายการ</caption>');
+  $$("[data-ov]").forEach(b => b.onclick = async () => {
+    const r = await formModal({ title: "แก้สถานะรายการ", fields: [{ name: "status", label: "สถานะใหม่", type: "select", options: Object.entries(STATUS_TH).map(([k, v]) => ({ value: k, label: v })) }, { name: "reason", label: "เหตุผล (บังคับ)", required: true }] });
+    if (r) { await act(() => api(`/admin/order-items/${b.dataset.ov}/override`, { method: "POST", body: r }), "แก้สถานะแล้ว"); loaders.orders(); }
+  });
+};
+
+/* ============ เมนู ============ */
+loaders.menu = async () => {
+  const m = await act(() => api("/admin/menu")); if (!m) return;
+  const p = $("#p-menu");
+  p.innerHTML = `<div class="d-flex gap-2 mb-3"><button class="btn btn-brand btn-sm" id="addCat"><i class="bi bi-plus-lg"></i> เพิ่มหมวดหมู่</button><button class="btn btn-outline-brand btn-sm" id="addItem"><i class="bi bi-plus-lg"></i> เพิ่มเมนู</button></div>` +
+    m.categories.map(c => `<div class="card mb-3 ${c.is_active ? "" : "opacity-50"}"><div class="card-header bg-white d-flex justify-content-between align-items-center"><b>${esc(c.name)} ${c.is_active ? "" : '<span class="badge text-bg-secondary">ซ่อน</span>'}</b>
+      <span><button class="btn btn-sm btn-link" data-ec="${c.id}">แก้ไข</button><button class="btn btn-sm btn-link text-danger" data-tc="${c.id}" data-a="${c.is_active}">${c.is_active ? "ซ่อน" : "แสดง"}</button></span></div>
+      <div class="table-responsive"><table class="table table-sm mb-0"><tbody>${c.items.map(i => `<tr class="${i.is_active ? "" : "text-muted"}"><td>${esc(i.name)} ${i.is_active ? "" : '<span class="badge text-bg-secondary">ซ่อน</span>'}</td><td class="money">${money(i.price)} บาท</td>
+        <td><div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" data-av="${i.id}" ${i.availability === "available" ? "checked" : ""}><label class="small">${i.availability === "available" ? "มีขาย" : "หมด"}</label></div></td>
+        <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-opt="${i.id}">ตัวเลือก (${i.option_groups.length})</button> <button class="btn btn-sm btn-outline-secondary" data-ei="${i.id}">แก้ไข</button>
+        <button class="btn btn-sm btn-outline-danger" data-ti="${i.id}" data-a="${i.is_active}">${i.is_active ? "ซ่อน" : "แสดง"}</button></td></tr>`).join("") || '<tr><td class="text-muted">ยังไม่มีเมนู</td></tr>'}</tbody></table></div></div>`).join("");
+  const cat = id => m.categories.find(c => c.id === id);
+  const item = id => m.categories.flatMap(c => c.items).find(i => i.id === id);
+  $("#addCat").onclick = async () => { const r = await formModal({ title: "เพิ่มหมวดหมู่", fields: [{ name: "name", label: "ชื่อหมวด", required: true }, { name: "sort_order", label: "ลำดับ", type: "number", value: m.categories.length + 1 }] }); if (r) { await act(() => api("/admin/categories", { method: "POST", body: r }), "เพิ่มแล้ว"); loaders.menu(); } };
+  $("#addItem").onclick = async () => { const r = await formModal({ title: "เพิ่มเมนู", fields: [{ name: "category_id", label: "หมวดหมู่", type: "select", options: m.categories.filter(c => c.is_active).map(c => ({ value: c.id, label: c.name })) }, { name: "name", label: "ชื่อเมนู", required: true }, { name: "price", label: "ราคา (บาท)", type: "number", required: true, min: 0, step: "0.01" }] });
+    if (r) { r.category_id = Number(r.category_id); await act(() => api("/admin/menu-items", { method: "POST", body: r }), "เพิ่มแล้ว"); loaders.menu(); } };
+  $$("[data-ec]").forEach(b => b.onclick = async () => { const c = cat(Number(b.dataset.ec)); const r = await formModal({ title: "แก้ไขหมวดหมู่", fields: [{ name: "name", label: "ชื่อ", value: c.name, required: true }] }); if (r) { await act(() => api("/admin/categories/" + c.id, { method: "PUT", body: r }), "บันทึกแล้ว"); loaders.menu(); } });
+  $$("[data-tc]").forEach(b => b.onclick = async () => { await act(() => api("/admin/categories/" + b.dataset.tc, { method: "PUT", body: { is_active: b.dataset.a !== "true" } })); loaders.menu(); });
+  $$("[data-ei]").forEach(b => b.onclick = async () => { const i = item(Number(b.dataset.ei));
+    const r = await formModal({ title: "แก้ไขเมนู", fields: [{ name: "name", label: "ชื่อเมนู", value: i.name, required: true }, { name: "price", label: "ราคา (บาท)", type: "number", value: i.price, min: 0, step: "0.01", required: true }] });
+    if (r) { await act(() => api("/admin/menu-items/" + i.id, { method: "PUT", body: r }), "บันทึกแล้ว"); loaders.menu(); } });
+  $$("[data-ti]").forEach(b => b.onclick = async () => { await act(() => api("/admin/menu-items/" + b.dataset.ti, { method: "PUT", body: { is_active: b.dataset.a !== "true" } })); loaders.menu(); });
+  $$("[data-av]").forEach(b => b.onchange = async () => { await act(() => api(`/menu-items/${b.dataset.av}/availability`, { method: "PATCH", body: { availability: b.checked ? "available" : "sold_out" } })); loaders.menu(); });
+  $$("[data-opt]").forEach(b => b.onclick = () => optionsEditor(Number(b.dataset.opt)));
+};
+
+async function optionsEditor(itemId) {
+  const { el } = infoModal("ตัวเลือกการปรุง", '<div id="oe"></div>', { size: "modal-lg" });
+  const draw = async () => {
+    const m = await api("/admin/menu"); const it = m.categories.flatMap(c => c.items).find(i => i.id === itemId);
+    $("#oe", el).innerHTML = `<div class="d-flex justify-content-between mb-2"><b>${esc(it.name)}</b><button class="btn btn-sm btn-brand" id="addG"><i class="bi bi-plus-lg"></i> เพิ่มกลุ่มตัวเลือก</button></div>` +
+      (it.option_groups.map(g => `<div class="border rounded p-2 mb-2"><div class="d-flex justify-content-between"><b>${esc(g.name)}</b> <span class="small text-muted">${g.is_required ? "บังคับเลือก" : "ไม่บังคับ"} · เลือกได้ ${g.max_select} ข้อ
+        <button class="btn btn-sm btn-link" data-eg="${g.id}">แก้ไข</button><button class="btn btn-sm btn-link text-danger" data-dg="${g.id}">ลบ</button></span></div>
+        ${g.options.map(o => `<span class="chip ${o.is_active ? "" : "opacity-50 text-decoration-line-through"}">${esc(o.name)}${o.extra_price > 0 ? " +" + money(o.extra_price) : ""}
+          <a href="#" data-eo="${o.id}" class="ms-1" aria-label="แก้ไขตัวเลือก"><i class="bi bi-pencil"></i></a></span>`).join("")}
+        <button class="btn btn-sm btn-outline-secondary py-0" data-ao="${g.id}">+ ตัวเลือก</button></div>`).join("") || '<p class="text-muted">เมนูนี้ยังไม่มีตัวเลือก</p>');
+    const opt = id => it.option_groups.flatMap(g => g.options).find(o => o.id === id);
+    const grp = id => it.option_groups.find(g => g.id === id);
+    $("#addG", el).onclick = async () => { const r = await formModal({ title: "เพิ่มกลุ่มตัวเลือก", fields: [{ name: "name", label: "ชื่อกลุ่ม เช่น ระดับความเผ็ด", required: true }, { name: "is_required", label: "บังคับเลือก", type: "checkbox" }, { name: "max_select", label: "เลือกได้สูงสุด (ข้อ)", type: "number", value: 1, min: 1 }] });
+      if (r) { await act(() => api(`/admin/menu-items/${itemId}/option-groups`, { method: "POST", body: r })); draw(); } };
+    $$("[data-eg]", el).forEach(b => b.onclick = async () => { const g = grp(Number(b.dataset.eg)); const r = await formModal({ title: "แก้ไขกลุ่ม", fields: [{ name: "name", label: "ชื่อกลุ่ม", value: g.name, required: true }, { name: "is_required", label: "บังคับเลือก", type: "checkbox", value: g.is_required }, { name: "max_select", label: "เลือกได้สูงสุด", type: "number", value: g.max_select, min: 1 }] });
+      if (r) { await act(() => api("/admin/option-groups/" + g.id, { method: "PUT", body: r })); draw(); } });
+    $$("[data-dg]", el).forEach(b => b.onclick = async () => { if (await confirmModal("ลบกลุ่มตัวเลือกนี้? (ถ้าเคยถูกสั่งแล้วจะปิดใช้งานแทน)", { danger: true, label: "ลบ" })) { await act(() => api("/admin/option-groups/" + b.dataset.dg, { method: "DELETE" })); draw(); } });
+    $$("[data-ao]", el).forEach(b => b.onclick = async () => { const r = await formModal({ title: "เพิ่มตัวเลือก", fields: [{ name: "name", label: "ชื่อตัวเลือก", required: true }, { name: "extra_price", label: "ราคาเพิ่ม (บาท)", type: "number", value: 0, min: 0 }] });
+      if (r) { await act(() => api(`/admin/option-groups/${b.dataset.ao}/options`, { method: "POST", body: r })); draw(); } });
+    $$("[data-eo]", el).forEach(a => a.onclick = async ev => { ev.preventDefault(); const o = opt(Number(a.dataset.eo));
+      const r = await formModal({ title: "แก้ไขตัวเลือก", fields: [{ name: "name", label: "ชื่อ", value: o.name, required: true }, { name: "extra_price", label: "ราคาเพิ่ม", type: "number", value: o.extra_price, min: 0 }, { name: "is_active", label: "เปิดใช้งาน", type: "checkbox", value: o.is_active }] });
+      if (r) { await act(() => api("/admin/options/" + o.id, { method: "PUT", body: r })); draw(); } });
+  };
+  draw();
+  el.addEventListener("hidden.bs.modal", () => { if (current === "menu") loaders.menu(); });
+}
+
+/* ============ โต๊ะ / QR ============ */
+loaders.tables = async () => {
+  const rows = await act(() => api("/admin/tables")); if (!rows) return;
+  $("#p-tables").innerHTML = `<div class="card"><div class="card-body"><div class="d-flex justify-content-between mb-2"><div class="text-muted small">QR ประจำโต๊ะ (พิมพ์ติดโต๊ะ): สแกนแล้วระบบพาไปบิลที่เปิดอยู่ของโต๊ะนั้น</div><button class="btn btn-brand btn-sm" id="addT"><i class="bi bi-plus-lg"></i> เพิ่มโต๊ะ</button></div>
+    <table class="table table-sm"><thead><tr><th>โต๊ะ</th><th>ที่นั่ง</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(t => `<tr class="${t.is_active ? "" : "text-muted"}"><td><b>${esc(t.table_no)}</b></td><td>${t.seats}</td>
+      <td>${!t.is_active ? '<span class="badge text-bg-secondary">ปิดใช้งาน</span>' : (t.occupied ? '<span class="badge text-bg-warning">มีลูกค้า</span>' : '<span class="badge text-bg-success">ว่าง</span>')}</td>
+      <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-qr="${t.id}"><i class="bi bi-qr-code"></i> QR</button> <button class="btn btn-sm btn-outline-secondary" data-et="${t.id}">แก้ไข</button>
+      <button class="btn btn-sm btn-outline-danger" data-tt="${t.id}" data-a="${t.is_active}">${t.is_active ? "ปิดใช้งาน" : "เปิดใช้งาน"}</button></td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#addT").onclick = async () => { const r = await formModal({ title: "เพิ่มโต๊ะ", fields: [{ name: "table_no", label: "หมายเลขโต๊ะ เช่น T14", required: true }, { name: "seats", label: "จำนวนที่นั่ง", type: "number", value: 4, min: 1 }] }); if (r) { await act(() => api("/admin/tables", { method: "POST", body: r }), "เพิ่มแล้ว"); loaders.tables(); } };
+  $$("[data-et]").forEach(b => b.onclick = async () => { const t = rows.find(x => x.id === Number(b.dataset.et)); const r = await formModal({ title: "แก้ไขโต๊ะ", fields: [{ name: "table_no", label: "หมายเลขโต๊ะ", value: t.table_no, required: true }, { name: "seats", label: "ที่นั่ง", type: "number", value: t.seats, min: 1 }] }); if (r) { await act(() => api("/admin/tables/" + t.id, { method: "PUT", body: r }), "บันทึกแล้ว"); loaders.tables(); } });
+  $$("[data-tt]").forEach(b => b.onclick = async () => { await act(() => api("/admin/tables/" + b.dataset.tt, { method: "PUT", body: { is_active: b.dataset.a !== "true" } })); loaders.tables(); });
+  $$("[data-qr]").forEach(b => b.onclick = async () => { const r = await act(() => api(`/tables/${b.dataset.qr}/link`)); if (r) infoModal("QR ประจำโต๊ะ " + r.table_no,
+    `<div class="print-area text-center qr-box"><h3>โต๊ะ ${esc(r.table_no)}</h3>${r.qr_svg}<div>สแกนเพื่อสั่งอาหาร</div><div class="small text-muted text-break">${esc(r.url)}</div></div><div class="text-center mt-3 no-print"><button class="btn btn-brand" onclick="window.print()"><i class="bi bi-printer"></i> พิมพ์</button></div>`); });
+};
+
+/* ============ ผู้ใช้ ============ */
+loaders.users = async () => {
+  const p = $("#p-users");
+  if (!p.dataset.init) { p.dataset.init = 1; p.innerHTML = `<div class="card"><div class="card-body"><div class="d-flex gap-2 mb-3"><input id="uq" class="form-control form-control-sm w-auto" placeholder="ค้นหาชื่อ/ชื่อผู้ใช้"><button class="btn btn-brand btn-sm ms-auto" id="addU"><i class="bi bi-person-plus"></i> เพิ่มผู้ใช้</button></div><div id="uList"></div></div></div>`;
+    $("#uq").oninput = debounce(loaders.users, 250);
+    $("#addU").onclick = async () => { const r = await formModal({ title: "เพิ่มผู้ใช้", fields: [{ name: "username", label: "ชื่อผู้ใช้ (ภาษาอังกฤษ)", required: true }, { name: "full_name", label: "ชื่อ-สกุล", required: true }, { name: "role", label: "บทบาท", type: "select", options: Object.entries(ROLE_TH).map(([k, v]) => ({ value: k, label: v })) }, { name: "password", label: "รหัสผ่าน (อย่างน้อย 6 ตัว)", type: "password", required: true }] }); if (r) { await act(() => api("/admin/users", { method: "POST", body: r }), "เพิ่มแล้ว"); loaders.users(); } }; }
+  const rows = await act(() => api("/admin/users?q=" + encodeURIComponent($("#uq").value))); if (!rows) return;
+  $("#uList").innerHTML = `<table class="table table-sm"><thead><tr><th>ชื่อผู้ใช้</th><th>ชื่อ-สกุล</th><th>บทบาท</th><th>สถานะ</th><th></th></tr></thead><tbody>${rows.map(u => `<tr class="${u.is_active ? "" : "text-muted"}"><td>${esc(u.username)}</td><td>${esc(u.full_name)}</td><td>${ROLE_TH[u.role]}</td>
+    <td>${u.is_active ? '<span class="badge text-bg-success">ใช้งาน</span>' : '<span class="badge text-bg-secondary">ปิด</span>'}</td><td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-eu="${u.id}">แก้ไข</button>
+    <button class="btn btn-sm btn-outline-danger" data-du="${u.id}" data-a="${u.is_active}">${u.is_active ? "ลบ (ปิดบัญชี)" : "เปิดบัญชี"}</button></td></tr>`).join("")}</tbody></table>`;
+  $$("[data-eu]").forEach(b => b.onclick = async () => { const u = rows.find(x => x.id === Number(b.dataset.eu)); const r = await formModal({ title: "แก้ไขผู้ใช้ " + u.username, fields: [{ name: "full_name", label: "ชื่อ-สกุล", value: u.full_name }, { name: "role", label: "บทบาท", type: "select", value: u.role, options: Object.entries(ROLE_TH).map(([k, v]) => ({ value: k, label: v })) }, { name: "password", label: "รหัสผ่านใหม่ (เว้นว่าง = ไม่เปลี่ยน)", type: "password" }] });
+    if (r) { if (!r.password) delete r.password; await act(() => api("/admin/users/" + u.id, { method: "PUT", body: r }), "บันทึกแล้ว"); loaders.users(); } });
+  $$("[data-du]").forEach(b => b.onclick = async () => { const on = b.dataset.a !== "true"; if (on) await act(() => api("/admin/users/" + b.dataset.du, { method: "PUT", body: { is_active: true } })); else if (await confirmModal("ปิดบัญชีนี้? (เก็บประวัติการทำรายการไว้)", { danger: true, label: "ปิดบัญชี" })) await act(() => api("/admin/users/" + b.dataset.du, { method: "DELETE" })); loaders.users(); });
+};
+
+/* ============ ค่าใช้จ่าย ============ */
+loaders.expenses = async () => {
+  const p = $("#p-expenses");
+  if (!p.dataset.init) { p.dataset.init = 1;
+    p.innerHTML = `<div class="card mb-3"><div class="card-body"><h6>บันทึกค่าใช้จ่ายรายวัน (ภาพรวม)</h6><form id="eForm" class="row g-2 align-items-end"><div class="col-6 col-md-2"><label class="form-label small">วันที่</label><input type="date" class="form-control" id="eDate" value="${todayStr()}" required></div>
+      <div class="col-6 col-md-3"><label class="form-label small">หมวดหมู่</label><div class="input-group"><select id="eCat" class="form-select"></select><button type="button" class="btn btn-outline-secondary" id="eAddCat" title="เพิ่มหมวดใหม่">+</button></div></div>
+      <div class="col-6 col-md-2"><label class="form-label small">จำนวนเงิน (บาท)</label><input type="number" class="form-control" id="eAmt" min="1" step="0.01" required></div>
+      <div class="col-6 col-md-3"><label class="form-label small">หมายเหตุ</label><input class="form-control" id="eNote" maxlength="200"></div><div class="col-12 col-md-2"><button class="btn btn-brand w-100">บันทึก</button></div></form></div></div>
+      <div class="card"><div class="card-body"><div class="d-flex gap-2 mb-2 align-items-center"><input type="date" id="eFrom" class="form-control form-control-sm w-auto" value="${addDays(todayStr(), -13)}"> ถึง <input type="date" id="eTo" class="form-control form-control-sm w-auto" value="${todayStr()}"><button class="btn btn-sm btn-outline-secondary" id="eGo">แสดง</button><b class="ms-auto" id="eSum"></b></div><div class="table-responsive"><table class="table table-sm" id="eTable"></table></div></div></div>`;
+    $("#eGo").onclick = loaders.expenses;
+    $("#eAddCat").onclick = async () => { const r = await formModal({ title: "เพิ่มหมวดค่าใช้จ่าย", fields: [{ name: "name", label: "ชื่อหมวด", required: true }] }); if (r) { await act(() => api("/admin/expense-categories", { method: "POST", body: r })); loaders.expenses(); } };
+    $("#eForm").onsubmit = async e => { e.preventDefault(); const r = await act(() => api("/admin/expenses", { method: "POST", body: { expense_date: $("#eDate").value, category_id: Number($("#eCat").value), amount: Number($("#eAmt").value), note: $("#eNote").value || null } }), "บันทึกแล้ว"); if (r) { $("#eAmt").value = ""; $("#eNote").value = ""; loaders.expenses(); } };
+  }
+  const cats = await act(() => api("/admin/expense-categories")); if (!cats) return;
+  const sel = $("#eCat"), keep = sel.value; sel.innerHTML = cats.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join(""); if (keep) sel.value = keep;
+  const rows = await act(() => api(`/admin/expenses?from=${$("#eFrom").value}&to=${$("#eTo").value}`)); if (!rows) return;
+  $("#eSum").textContent = "รวม ฿" + money(rows.reduce((s, r) => s + r.amount, 0));
+  $("#eTable").innerHTML = `<thead><tr><th>วันที่</th><th>หมวด</th><th class="text-end">จำนวนเงิน</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.expense_date}</td><td>${esc(r.category)}</td><td class="text-end money">${money(r.amount)}</td><td>${esc(r.note || "")}</td><td class="text-end"><button class="btn btn-sm btn-link text-danger p-0" data-de="${r.id}">ลบ</button></td></tr>`).join("")}</tbody>`;
+  $$("[data-de]").forEach(b => b.onclick = async () => { if (await confirmModal("ลบรายการค่าใช้จ่ายนี้?", { danger: true, label: "ลบ" })) { await act(() => api("/admin/expenses/" + b.dataset.de, { method: "DELETE" })); loaders.expenses(); } });
+};
+
+/* ============ วัตถุดิบ ============ */
+loaders.ings = async () => {
+  const result = await act(() => Promise.all([api('/admin/ingredients'),api('/ingredient-categories')])); if (!result) return;
+  const [rows,categories] = result;
+  const groups = new Map();
+  rows.forEach(item=>{const key=item.category_id || 'other';if(!groups.has(key))groups.set(key,{name:item.category_name || 'อื่นๆ',items:[]});groups.get(key).items.push(item);});
+  const categoryField = item => ({name:'category_id',label:'หมวดวัตถุดิบ',type:'select',value:item?.category_id || categories.find(c=>c.name==='อื่นๆ')?.id,options:categories.map(c=>({value:c.id,label:c.name}))});
+  $("#p-ings").innerHTML = `<div class="page-heading"><div><h2>จัดการวัตถุดิบตามหมวด</h2><p>หมวดและวัตถุดิบที่เพิ่มจะแสดงในหน้าครัวด้วย</p></div><div class="d-flex gap-2 flex-wrap"><button class="btn btn-outline-brand btn-sm" id="addIC">เพิ่มหมวด</button><button class="btn btn-brand btn-sm" id="addI">เพิ่มวัตถุดิบ</button></div></div>
+    <div class="owner-ingredient-groups">${[...groups.values()].map(group=>`<section class="card"><div class="card-body"><div class="availability-group-heading"><h3>${esc(group.name)}</h3><span>${group.items.length} รายการ</span></div><div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>วัตถุดิบ</th><th>หน่วย</th><th>สถานะ</th><th></th></tr></thead><tbody>${group.items.map(i => `<tr class="${i.is_active ? '' : 'text-muted'}"><td>${esc(i.name)}${i.is_active?'':' <small>(ปิดใช้งาน)</small>'}</td><td>${esc(i.unit)}</td>
+    <td><select class="form-select form-select-sm w-auto" data-is="${i.id}" aria-label="สถานะ ${esc(i.name)}" ${i.is_active?'':'disabled'}><option value="available" ${i.status!=='out'?'selected':''}>พร้อมใช้</option><option value="out" ${i.status==='out'?'selected':''}>หมด</option></select></td>
+    <td class="text-end text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-ei="${i.id}">แก้ไข</button> <button class="btn btn-sm btn-outline-danger" data-di="${i.id}" data-a="${i.is_active}">${i.is_active?'ลบ':'กู้คืน'}</button></td></tr>`).join('')}</tbody></table></div></div></section>`).join('')}</div>`;
+  $("#addIC").onclick = async () => { const r = await formModal({title:'เพิ่มหมวดวัตถุดิบ',fields:[{name:'name',label:'ชื่อหมวด',required:true},{name:'sort_order',label:'ลำดับแสดง',type:'number',value:categories.length*10+10}]}); if(r){await act(()=>api('/admin/ingredient-categories',{method:'POST',body:r}),'เพิ่มหมวดแล้ว');loaders.ings();} };
+  $("#addI").onclick = async () => { const r = await formModal({ title: "เพิ่มวัตถุดิบ", fields: [{ name: "name", label: "ชื่อวัตถุดิบ", required: true },categoryField(), { name: "unit", label: "หน่วย", value: "กก." }] }); if (r) { await act(() => api("/admin/ingredients", { method: "POST", body: r }), "เพิ่มแล้ว"); loaders.ings(); } };
+  $$("[data-is]").forEach(s => s.onchange = async () => { await act(() => api(`/ingredients/${s.dataset.is}/status`, { method: "PATCH", body: { status: s.value } }), "อัปเดตแล้ว"); });
+  $$("[data-ei]").forEach(b => b.onclick = async () => { const i = rows.find(x => x.id === Number(b.dataset.ei)); const r = await formModal({ title: "แก้ไขวัตถุดิบ", fields: [{ name: "name", label: "ชื่อ", value: i.name, required: true },categoryField(i), { name: "unit", label: "หน่วย", value: i.unit }] }); if (r) { await act(() => api("/admin/ingredients/" + i.id, { method: "PUT", body: r }), "บันทึกแล้ว"); loaders.ings(); } });
+  $$("[data-di]").forEach(b => b.onclick = async () => { await act(() => api("/admin/ingredients/" + b.dataset.di, b.dataset.a === "true" ? { method: "DELETE" } : { method: "PUT", body: { is_active: true } })); loaders.ings(); });
+};
+
+/* ============ ตั้งค่า ============ */
+loaders.settings = async () => {
+  const s = await act(() => api("/settings")); if (!s) return;
+  $("#p-settings").innerHTML = `<div class="row g-3"><div class="col-md-6"><div class="card"><div class="card-body"><h6>ตั้งค่าระบบ</h6><form id="sForm">
+    <div class="mb-3"><label class="form-label">แจ้งเตือนรายการที่รอนานเกิน (นาที)</label><input type="number" class="form-control" id="sAlert" min="1" max="240" value="${esc(s.kitchen_alert_minutes)}"><div class="form-text">ค่าเริ่มต้น 20 นาที (ครัวและหน้าร้านจะเห็นการแจ้งเตือน)</div></div>
+    <div class="mb-3"><label class="form-label">ยอดซื้อกี่บาทต่อ 1 แต้มสะสม</label><input type="number" class="form-control" id="sPoint" min="1" value="${esc(s.baht_per_point)}"></div><button class="btn btn-brand">บันทึก</button></form></div></div></div>
+    <div class="col-md-6"><div class="card border-danger"><div class="card-body"><h6 class="text-danger"><i class="bi bi-exclamation-triangle"></i> เครื่องมือเดโม</h6>
+    <p class="small text-muted">ล้างข้อมูลทั้งหมด (ออเดอร์ บิล ผู้ใช้ที่เพิ่มเอง) แล้วสร้างข้อมูลตัวอย่างชุดสะอาด ใช้ก่อนนำเสนอเพื่อเริ่มจากโต๊ะว่างทุกโต๊ะ และมีรายงานย้อนหลังให้ดู</p>
+    <div class="input-group mb-2"><span class="input-group-text">ประวัติย้อนหลัง</span><input type="number" id="rDays" class="form-control" value="28" min="0" max="90"><span class="input-group-text">วัน</span></div>
+    <button class="btn btn-danger" id="reset"><i class="bi bi-arrow-counterclockwise"></i> รีเซ็ตข้อมูลเดโม</button><div class="small text-muted mt-2">ใช้เวลาประมาณ 10-20 วินาที บัญชีทุกบัญชีจะกลับเป็นรหัส demo1234</div></div></div></div></div>`;
+  $("#sForm").onsubmit = async e => { e.preventDefault(); await act(() => api("/admin/settings", { method: "PUT", body: { kitchen_alert_minutes: Number($("#sAlert").value), baht_per_point: Number($("#sPoint").value) } }), "บันทึกแล้ว"); };
+  $("#reset").onclick = async () => {
+    if (!await confirmModal("ล้างข้อมูลทั้งหมดและสร้างข้อมูลตัวอย่างใหม่?", { danger: true, label: "รีเซ็ต" })) return;
+    $("#reset").disabled = true; $("#reset").textContent = "กำลังรีเซ็ต...";
+    const r = await act(() => api("/admin/reset-demo", { method: "POST", body: { days: Number($("#rDays").value) } }));
+    if (r) { toast(`รีเซ็ตแล้ว: ${r.bills} บิล ${r.order_items} รายการ`, "success"); setTimeout(() => location.reload(), 800); } else loaders.settings();
+  };
+};
+
+connectWS("front", Auth.token, ev => { if (current === "dash" && ["session.closed", "order.created"].includes(ev.event)) debounce(loaders.dash, 800)(); });
+loaders.dash();
+</script>
+{% endblock %}

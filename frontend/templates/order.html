@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block nav %}
+<header class="customer-header">
+  <a class="wordmark" href="" aria-label="ครัวนนท์ หน้าหลัก">ครัวนนท์</a>
+  <span id="where" class="customer-table">โต๊ะ</span>
+</header>
+{% endblock %}
+{% block body %}
+<div class="customer-main" id="app">
+  <div id="banner" aria-live="polite"></div>
+  <section id="tab-welcome">
+    <div class="eyebrow">สวัสดีลูกค้า</div><h1>ยินดีต้อนรับสู่ครัวนนท์</h1>
+    <img class="welcome-photo" src="/static/images/interior.jpg" alt="บรรยากาศภายในร้านครัวนนท์" width="600" height="300">
+    <div id="welcomeTable" class="welcome-table">พร้อมรับออเดอร์</div>
+    <p class="customer-subtitle">เลือกเมนูและรสชาติที่ชอบได้เลย<br>สั่งเพิ่มเมื่อไรก็รวมในบิลโต๊ะเดียวกัน</p>
+    <button class="btn btn-brand w-100" id="customerStart">เริ่มสั่งอาหาร <i class="bi bi-arrow-right"></i></button>
+  </section>
+  <section id="tab-menu" class="d-none">
+    <h1 id="menuHeading">มื้อนี้กินอะไรดี</h1><p class="customer-subtitle" id="menuSubtitle">เลือกเมนู แล้วปรับรสชาติที่คุณชอบ</p>
+    <div id="builder"></div>
+  </section>
+  <section id="tab-items" class="d-none"><div class="order-tracking-heading"><h1>ติดตามอาหารของคุณ</h1><span id="orderConnection" class="badge text-bg-secondary" role="status" aria-live="polite">กำลังเชื่อมต่อ</span></div><p class="customer-subtitle" id="orderStatus">ติดตามสถานะของแต่ละรายการได้ที่นี่</p><p id="orderAnnouncements" class="visually-hidden" role="status" aria-live="polite" aria-atomic="true"></p><div id="historyItems" class="order-tracking-list"></div></section>
+  <section id="tab-bill" class="d-none"><div class="eyebrow">ยอดที่ต้องชำระ</div><h1 class="bill-total"><strong>฿<span id="total">0</span></strong></h1><p class="customer-subtitle">ตรวจสอบรายการก่อนเรียกเช็กบิล</p><div id="items" class="bill-lines"></div><p class="text-muted mt-3 small">พนักงานจะตรวจและยืนยันรับเงินก่อนปิดบิลทุกครั้ง</p></section>
+</div>
+<div class="cart-dock" id="cartDock" hidden>
+  <button type="button" id="cartToggle" class="cart-dock-button" aria-label="ดูตะกร้า">
+    <span class="cart-dock-info"><i class="bi bi-bag"></i><span aria-live="polite" aria-atomic="true"><span id="cartCount">0</span> รายการ <span class="cart-dock-separator">·</span> <span id="cartTotal">฿0</span></span></span>
+    <span class="cart-dock-action">ดูตะกร้า <i class="bi bi-arrow-right"></i></span>
+  </button>
+</div>
+<div class="bottom-bar" id="bar" hidden><div class="d-flex gap-2 justify-content-between align-items-center">
+  <div><div class="small text-muted">รวมรายการในบิล</div><div class="fw-bold fs-5">฿<span id="total2">0</span></div></div>
+  <button id="billBtn" class="btn btn-brand">เรียกเช็กบิล</button>
+</div></div>
+<nav class="customer-nav" id="tabs" aria-label="ลูกค้า">
+  <button class="active" data-t="menu" aria-current="page"><i class="bi bi-fork-knife"></i><span>เมนู</span></button>
+  <button data-t="items"><i class="bi bi-clipboard"></i><span>รายการ</span><span id="cnt" class="badge text-bg-danger d-none"></span></button>
+  <button data-t="bill"><i class="bi bi-receipt"></i><span>บิล</span></button>
+</nav>
+{% endblock %}
+{% block script %}
+<script src="/static/order-status.js"></script>
+<script>
+const token = new URLSearchParams(location.search).get("t") || "";
+let session = null, builder = null;
+let stopped = false, pageLeaving = false, loadSequence = 0, historySignature = '', previousItemStates = new Map(), realtime = null, refreshTimer = null;
+const banner = (html, cls) => $("#banner").innerHTML = html ? `<div class="alert alert-${cls} d-flex align-items-center gap-2"><div>${html}</div></div>` : "";
+
+function setTab(t) {
+  $$("#tabs button").forEach(b => { b.classList.toggle("active", b.dataset.t === t); b.removeAttribute("aria-current"); if(b.dataset.t === t) b.setAttribute("aria-current", "page"); });
+  ["welcome", "menu", "items", "bill"].forEach(key => $("#tab-" + key)?.classList.toggle("d-none", t !== key));
+  if ($("#bar")) $("#bar").hidden = t !== "bill";
+  if (t === "menu" && builder) builder.setView("menu");
+  builder?.updateCartBar();
+  window.scrollTo({top:0, behavior:"instant"});
+}
+$$("#tabs button").forEach(b => b.onclick = () => setTab(b.dataset.t));
+$("#customerStart").onclick = () => setTab("menu");
+$("#cartToggle").onclick = () => { setTab("menu"); builder?.setView("cart"); };
+
+function renderBill() {
+  const s = session;
+  const live = s.items.filter(i => i.status !== "cancelled").length;
+  $("#total").textContent = $("#total2").textContent = money(s.total_amount);
+  $("#where").textContent = s.table_no ? "โต๊ะ " + s.table_no.replace(/^T/, "") : "สั่งกลับบ้าน";
+  $("#welcomeTable").textContent = s.table_no ? "โต๊ะ " + s.table_no.replace(/^T/, "") : "ออเดอร์กลับบ้าน";
+  const cnt = $("#cnt"); cnt.textContent = live; cnt.classList.toggle("d-none", live === 0);
+  $("#items").innerHTML = s.items.length ? s.items.map(i => `<div class="d-flex justify-content-between align-items-start border-bottom py-2">
+    <div><div class="${i.status === "cancelled" ? "text-decoration-line-through text-muted" : "fw-semibold"}">${esc(i.item_name)} x${i.quantity}</div>
+      <div>${i.options.map(o => `<span class="chip">${esc(o.name)}</span>`).join("")}${i.note ? `<span class="chip"><i class="bi bi-chat-left-text"></i> ${esc(i.note)}</span>` : ""}</div>
+      <div class="mt-1">${stBadge(i.status)} ${i.status === "pending" && s.status === "open" ? `<button class="btn btn-sm btn-link text-danger p-0 ms-2" data-c="${i.id}">ยกเลิก</button>` : ""}</div></div>
+    <div class="money">${i.status === "cancelled" ? "-" : money(i.line_total)}</div></div>`).join("") : '<p class="text-muted mb-0">ยังไม่มีรายการ เลือกเมนูได้เลย</p>';
+  const signature = JSON.stringify(s.items) + s.status;
+  if (signature !== historySignature) {
+    const changes = s.items.filter(item => previousItemStates.has(item.id) && previousItemStates.get(item.id) !== item.status);
+    $("#historyItems").innerHTML = renderCustomerOrderItems(s.items);
+    if (s.status !== 'open') $$(".order-cancel", $("#historyItems")).forEach(button => button.remove());
+    if (changes.length) $("#orderAnnouncements").textContent = changes.map(item => `${item.item_name}: ${STATUS_TH[item.status] || item.status}`).join(' · ');
+    previousItemStates = new Map(s.items.map(item => [item.id, item.status]));
+    historySignature = signature;
+  }
+  const summary = customerOrderSummary(s.items);
+  if ($("#orderStatus").textContent !== summary) $("#orderStatus").textContent = summary;
+  $$("button[data-c]").forEach(b => b.onclick = async () => {
+    if (!await confirmModal("ยกเลิกรายการนี้? (ยกเลิกได้เฉพาะรายการที่ครัวยังไม่เริ่มทำ)", { danger: true, label: "ยกเลิกรายการ" })) return;
+    try { await api(`/order-items/${b.dataset.c}/cancel`, { method: "POST", session: token, body: {} }); toast("ยกเลิกแล้ว"); load(); } catch (e) { fail(e); load(); }
+  });
+  const billReq = s.status === "bill_requested";
+  $("#billBtn").disabled = billReq || live === 0;
+  $("#billBtn").innerHTML = billReq ? '<i class="bi bi-check2-circle"></i> เรียกเช็กบิลแล้ว' : '<i class="bi bi-bell"></i> เรียกเช็กบิล';
+  banner(billReq ? "<b>เรียกเช็กบิลแล้ว</b> กรุณารอพนักงาน แล้วชำระเงินที่เคาน์เตอร์ (เงินสด / สแกน QR)" : "", "warning");
+  if (builder) $("#builder").classList.toggle("d-none", billReq);
+  builder?.updateCartBar();
+
+}
+
+async function load() {
+  if (stopped) return;
+  const sequence = ++loadSequence;
+  try {
+    const latest = await api("/sessions/current", { session: token });
+    if (stopped || sequence !== loadSequence) return;
+    session = latest; renderBill();
+  } catch (e) {
+    if (stopped || sequence !== loadSequence) return;
+    if (e.status === 401) return closed(done ? "ชำระเงินเรียบร้อย" : e.message);
+    $("#orderStatus").textContent = 'อัปเดตสถานะไม่ได้ชั่วคราว กำลังลองใหม่ ข้อมูลด้านล่างเป็นสถานะล่าสุดที่ได้รับ';
+  }
+}
+let done = false;
+function closed(msg) {
+  stopped = true;
+  clearInterval(refreshTimer);
+  realtime?.close();
+  if (msg === "ชำระเงินเรียบร้อย") done = true;
+  $("#bar")?.remove();
+  $("#tabs").hidden = true;
+  $("#cartToggle").disabled = true;
+  $("#cartDock").hidden = true;
+  $("#app").innerHTML = `<div class="text-center py-5"><div class="display-3 text-brand"><i class="bi bi-check2-circle"></i></div>
+    <h1 class="h4 mt-3">${esc(msg || "บิลนี้ปิดแล้ว")}</h1><p class="text-muted">ขอบคุณที่ใช้บริการร้านครัวนนท์ ไว้พบกันใหม่ครับ/ค่ะ</p></div>`;
+}
+
+$("#billBtn").onclick = async () => {
+  if (!await confirmModal("เรียกเช็กบิล? หลังเรียกแล้วจะสั่งเพิ่มเองไม่ได้ (แจ้งพนักงานได้)", { label: "เรียกเช็กบิล" })) return;
+  try { await api("/sessions/current/request-bill", { method: "POST", session: token }); toast("แจ้งพนักงานแล้ว", "success"); load(); } catch (e) { fail(e); }
+};
+
+async function startCustomerSession() {
+  if (stopped || pageLeaving) return;
+  if (!token) return closed("ไม่พบรหัส QR กรุณาสแกน QR ที่โต๊ะอีกครั้ง");
+  await load();
+  if (stopped) return;
+  if (!session) { setTimeout(startCustomerSession, 5000); return; }
+  builder = new OrderBuilder($("#builder"), {
+    onSubmit: async (items, note) => {
+      await api("/orders", { method: "POST", session: token, body: { items, note } });
+      await load(); setTab("items");
+      infoModal("ส่งออเดอร์แล้ว", `<div class="text-center"><div class="text-success mb-2">${svgIcon('check2-circle')}</div><p>ส่งรายการเข้าคิวครัวแล้ว<br>ติดตามสถานะได้ที่ “รายการ”</p><button class="btn btn-brand w-100" data-bs-dismiss="modal">ดูรายการที่สั่ง</button><button class="btn btn-light w-100 mt-2" id="orderMore">สั่งเพิ่ม</button></div>`);
+      $("#orderMore").onclick = () => { bootstrap.Modal.getInstance($("#orderMore").closest('.modal')).hide(); setTab("menu"); };
+    },
+  });
+  startCustomerUpdates();
+}
+function startCustomerUpdates() {
+  clearInterval(refreshTimer);
+  realtime?.close();
+  realtime = connectWS("session:" + session.id, token, ev => {
+    if (ev.event === "session.closed") return closed("ชำระเงินเรียบร้อย");
+    if (["menu.availability_changed", "ingredient.status_changed"].includes(ev.event)) builder.refresh();
+    if (ev.event === "item.status_changed" && ev.data.status === "ready") { toast("อาหารของคุณเสร็จแล้ว!", "success"); beep(); }
+    if (ev.event !== 'item.overdue') load();
+  }, $("#orderConnection"));
+  refreshTimer = setInterval(() => { if (!document.hidden && !stopped) load(); }, 15000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !stopped) load(); });
+window.addEventListener('pagehide', () => { pageLeaving = true; clearInterval(refreshTimer); realtime?.close(); });
+window.addEventListener('pageshow', event => {
+  if (!event.persisted || stopped) return;
+  pageLeaving = false;
+  if (session) { load(); startCustomerUpdates(); }
+  else startCustomerSession();
+});
+startCustomerSession();
+</script>
+{% endblock %}

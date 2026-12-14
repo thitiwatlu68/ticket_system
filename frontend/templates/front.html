@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block nav %}{% include "staff_nav.html" %}{% endblock %}
+{% block body %}
+<div class="workspace">
+  <div class="page-heading"><div><h1 id="workTitle">โต๊ะในร้าน</h1><p>เปิดโต๊ะ รับออเดอร์ และดูแลลูกค้า</p></div>
+    <button class="btn btn-outline-brand" id="newTakeaway"><i class="bi bi-bag-plus"></i> สั่งกลับบ้าน</button>
+  </div>
+  <section data-staff-panel="tables">
+    <div class="summary-strip" id="tableSummary">กำลังโหลดผังโต๊ะ</div>
+    <div class="table-legend"><span class="available">ว่าง</span><span class="occupied">กำลังใช้บริการ</span><span class="checkout">เรียกเช็กบิล</span></div>
+    <div class="row g-3" id="grid"></div>
+    <div id="takeawayBox" class="mt-4 d-none"><h2>ออเดอร์กลับบ้าน</h2><div class="row g-3" id="takeaways"></div></div>
+  </section>
+  <section data-staff-panel="orders" hidden><p class="text-muted">เลือกโต๊ะเพื่อดูรายการและจัดการบิล</p><div class="card" id="frontOrders"></div></section>
+  <section data-staff-panel="alerts" hidden><div class="card"><div class="card-body"><h2>รายการที่ต้องดูแล</h2><div id="alerts"></div></div></div></section>
+  <section data-staff-panel="ready" hidden><div class="card"><div class="card-body"><h2>รอพนักงานนำไปเสิร์ฟ <span class="st st-ready" id="readyCnt">0</span></h2><div id="ready"></div></div></div></section>
+</div>
+<div class="offcanvas offcanvas-end" tabindex="-1" id="sess" style="width:min(560px,100vw)" aria-labelledby="sessTitle">
+  <div class="offcanvas-header border-bottom"><h2 class="offcanvas-title" id="sessTitle"></h2><button class="btn-close" data-bs-dismiss="offcanvas" aria-label="ปิดรายละเอียด"></button></div>
+  <div class="offcanvas-body" id="sessBody"></div>
+</div>
+{% endblock %}
+{% block script %}
+<script>
+if (!Auth.guard(["front_staff", "owner"])) throw 0;
+const canAct = Auth.role === "front_staff";
+let board = { tables: [], takeaways: [], ready_items: [], overdue_items: [] }, curId = null, builder = null;
+const oc = new bootstrap.Offcanvas($("#sess"));
+$("#sess").addEventListener("hidden.bs.offcanvas", () => { curId = null; builder = null; });
+
+async function loadBoard() {
+  try { board = await api("/front/board"); renderBoard(); if (curId) renderSession(); } catch (e) { fail(e); }
+}
+
+function tileHtml(t) {
+  const st = !t.session_id ? "free" : (t.session_status === "bill_requested" ? "bill" : "busy");
+  const label = { free: "ว่าง", busy: "กำลังใช้บริการ", bill: "เรียกเช็กบิล" }[st];
+  return `<div class="col-6 col-md-4 col-xl-3"><button type="button" class="table-tile ${st}" data-t="${t.id}" data-s="${t.session_id || ""}">
+    ${t.ready_count > 0 ? `<span class="tile-badge badge rounded-pill text-bg-success"><i class="bi bi-box-seam"></i> ${t.ready_count}</span>` : ""}
+    <div class="d-flex justify-content-between align-items-start"><div class="no">โต๊ะ ${esc(t.table_no.replace(/^T/, ""))}</div><small class="text-muted"><i class="bi bi-people"></i> ${t.seats}</small></div>
+    <div class="mt-2 fw-semibold">${label}</div>
+    ${t.session_id ? `<div class="money">฿${money(t.total_amount)}</div><small class="text-muted">${t.in_progress_count} รายการกำลังทำ · ${fmtTime(t.opened_at)}</small>` : ''}
+  </button></div>`;
+}
+function renderBoard() {
+  $("#grid").innerHTML = board.tables.map(tileHtml).join("");
+  const occupied = board.tables.filter(t => t.session_id);
+  $("#tableSummary").innerHTML = `<span>ว่าง <b>${board.tables.length - occupied.length}</b> โต๊ะ</span><span>ใช้บริการ <b>${occupied.length}</b> โต๊ะ</span>`;
+  $("#frontOrders").innerHTML = occupied.length ? occupied.map(t => `<button class="order-summary-row" data-open-order="${t.session_id}"><span><b>โต๊ะ ${esc(t.table_no.replace(/^T/, ""))}</b><small>${t.in_progress_count} กำลังทำ · ${t.ready_count} พร้อมเสิร์ฟ</small></span><span class="money">฿${money(t.total_amount)}</span></button>`).join("") : `<div class="empty-state">${svgIcon('clipboard')}<b>ยังไม่มีออเดอร์</b>รายการจะปรากฏเมื่อลูกค้าส่งออเดอร์</div>`;
+  $$("[data-open-order]").forEach(b => b.onclick = () => openSession(Number(b.dataset.openOrder)));
+
+  $$(".table-tile").forEach(el => el.onclick = () => tileClick(board.tables.find(t => t.id === Number(el.dataset.t))));
+  $("#takeawayBox").classList.toggle("d-none", board.takeaways.length === 0);
+  $("#takeaways").innerHTML = board.takeaways.map(s => `<div class="col-6 col-md-4 col-xl-3"><div class="table-tile ${s.session_status === "bill_requested" ? "bill" : "busy"}" data-s="${s.session_id}">
+    <div class="no"><i class="bi bi-bag"></i> #${s.session_id}</div><div class="mt-2 fw-semibold">กลับบ้าน</div><div class="money">฿${money(s.total_amount)}</div>
+    <small class="text-muted">${s.in_progress_count} กำลังทำ${s.ready_count ? " · " + s.ready_count + " พร้อมรับ" : ""}</small></div></div>`).join("");
+  $$("#takeaways .table-tile").forEach(el => el.onclick = () => openSession(Number(el.dataset.s)));
+  const bills = [...board.tables, ...board.takeaways].filter(t => t.session_status === "bill_requested");
+  renderFrontAlerts(bills);
+  $("#readyCnt").textContent = board.ready_items.length;
+  $("#ready").innerHTML = board.ready_items.map(i => `<div class="d-flex justify-content-between align-items-center border-bottom py-2">
+    <div><span class="badge ${i.type === "takeaway" ? "text-bg-info" : "text-bg-dark"}">${i.table_no ? esc(i.table_no) : "กลับบ้าน"}</span> ${esc(i.item_name)} x${i.quantity}<div class="small text-muted">เสร็จเมื่อ ${fmtTime(i.ready_at)}</div></div>
+    ${canAct ? `<button class="btn btn-sm btn-success" data-serve="${i.id}">เสิร์ฟแล้ว</button>` : ""}</div>`).join("") || '<div class="empty-state"><b>ยังไม่มีอาหารพร้อมเสิร์ฟ</b>รายการที่ครัวทำเสร็จจะปรากฏที่นี่</div>';
+  $$("[data-serve]").forEach(b => b.onclick = () => serve(Number(b.dataset.serve)));
+}
+
+function renderFrontAlerts(bills) {
+  const place = row => row.table_no ? 'โต๊ะ ' + row.table_no.replace(/^T/, '') : 'กลับบ้าน #' + row.session_id;
+  const notifications = [
+    ...bills.map(row => ({ key: 'bill-' + row.session_id, sessionId: row.session_id, icon: 'receipt', title: place(row) + ' เรียกเช็กบิล', detail: 'ยอด ฿' + money(row.total_amount) + ' · รอพนักงานตรวจรับเงิน' })),
+    ...board.ready_items.map(row => ({ key: 'ready-' + row.id, sessionId: row.session_id, icon: 'bag-check', title: place(row) + ' อาหารพร้อมเสิร์ฟ', detail: row.item_name + ' ×' + row.quantity + ' · รอนำไปเสิร์ฟ' })),
+    ...(board.overdue_items || []).map(row => ({ key: 'overdue-' + row.id, sessionId: row.session_id, icon: 'clock', title: place(row) + ' อาหารรอนาน', detail: row.item_name + ' ×' + row.quantity + ' · รอมา ' + row.waiting_minutes + ' นาที' })),
+  ];
+  $("#alerts").innerHTML = notifications.length ? notifications.map(item => `<button type="button" class="front-alert-row" data-alert-key="${esc(item.key)}" data-alert-session="${Number(item.sessionId)}"><span class="front-alert-icon">${svgIcon(item.icon)}</span><span class="front-alert-copy"><strong>${esc(item.title)}</strong><small>${esc(item.detail)}</small></span><span class="front-alert-arrow" aria-hidden="true">${svgIcon('chevron-right')}</span></button>`).join('')
+    : '<div class="empty-state"><b>ดูแลครบแล้ว</b>ยังไม่มีรายการที่ต้องแจ้งเตือน</div>';
+  $$("[data-alert-session]", $("#alerts")).forEach(button => button.onclick = () => openSession(Number(button.dataset.alertSession)));
+  const badge = $("#frontAlertsBadge"), count = notifications.length;
+  badge.textContent = count > 99 ? '99+' : count;
+  badge.hidden = count === 0;
+  $("[data-front-view='alerts']").setAttribute('aria-label', count ? `แจ้งเตือน ${count} รายการที่ต้องดูแล` : 'แจ้งเตือน');
+  if (Number(badge.dataset.count || 0) !== count) {
+    $("#frontAlertsAnnouncement").textContent = count ? `มีแจ้งเตือนที่ต้องดูแล ${count} รายการ` : 'จัดการแจ้งเตือนครบแล้ว';
+  }
+  badge.dataset.count = count;
+}
+
+async function serve(id) { try { await api(`/order-items/${id}/status`, { method: "PATCH", body: { status: "served" } }); } catch (e) { fail(e); } loadBoard(); }
+
+async function tileClick(t) {
+  if (t.session_id) return openSession(t.session_id);
+  if (!canAct) return toast("เฉพาะพนักงานหน้าร้านที่เปิดโต๊ะได้", "warning");
+  if (!await confirmModal(`เปิดบิลโต๊ะ ${t.table_no}?`, { label: "เปิดโต๊ะ" })) return;
+  try { const s = await api(`/tables/${t.id}/sessions`, { method: "POST" }); await loadBoard(); showQR(s.id); } catch (e) { fail(e); loadBoard(); }
+}
+$("#newTakeaway").onclick = async () => {
+  if (!canAct) return toast("เฉพาะพนักงานหน้าร้านที่เปิดบิลได้", "warning");
+  try { const s = await api("/sessions/takeaway", { method: "POST" }); await loadBoard(); openSession(s.id); } catch (e) { fail(e); }
+};
+
+async function showQR(sid) {
+  try {
+    const r = await api(`/sessions/${sid}/link`);
+    infoModal("QR ให้ลูกค้าสแกนสั่งอาหาร", `<div class="text-center qr-box">${r.qr_svg}<div class="small text-muted mt-2 text-break">${esc(r.url)}</div>
+      <div class="d-flex gap-2 justify-content-center mt-3"><button class="btn btn-outline-secondary btn-sm" onclick="navigator.clipboard.writeText('${esc(r.url)}').then(()=>toast('คัดลอกลิงก์แล้ว','success'))"><i class="bi bi-clipboard"></i> คัดลอกลิงก์</button>
+      <a class="btn btn-brand btn-sm" href="${esc(r.url)}" target="_blank"><i class="bi bi-box-arrow-up-right"></i> เปิดหน้าลูกค้า</a></div></div>`);
+  } catch (e) { fail(e); }
+}
+
+async function openSession(id) {
+  curId = id; builder = null; oc.show();
+  // โครงคงที่: #sessInfo อัปเดตได้ตลอด ส่วน #orderPanel (ตะกร้าที่กำลังสั่งแทน) ไม่ถูกล้างเมื่อมีเหตุการณ์เข้ามา
+  $("#sessBody").innerHTML = '<div id="sessInfo"></div><div id="orderPanel" class="d-none border-top pt-3"></div>';
+  await renderSession();
+}
+
+async function renderSession() {
+  let s;
+  try { s = await api("/sessions/" + id_()); } catch (e) { fail(e); oc.hide(); return; }
+  if (s.status === "closed") { oc.hide(); return; }
+  $("#sessTitle").innerHTML = `${s.table_no ? "โต๊ะ " + esc(s.table_no) : "สั่งกลับบ้าน #" + s.id} <span class="badge ${s.status === "bill_requested" ? "text-bg-danger" : "text-bg-warning"} ms-1">${SESSION_TH[s.status]}</span>`;
+  const live = s.items.filter(i => i.status !== "cancelled");
+  const body = $("#sessInfo");
+  if (!body) return;
+  body.innerHTML = `<div class="mb-3">${s.items.map(i => `<div class="d-flex justify-content-between align-items-start border-bottom py-2">
+      <div><div class="${i.status === "cancelled" ? "text-decoration-line-through text-muted" : "fw-semibold"}">${esc(i.item_name)} x${i.quantity}</div>
+        <div>${i.options.map(o => `<span class="chip">${esc(o.name)}</span>`).join("")}${i.note ? `<span class="chip"><i class="bi bi-chat-left-text"></i> ${esc(i.note)}</span>` : ""}</div>
+        <div class="mt-1">${stBadge(i.status)}${i.cancel_reason ? ` <small class="text-muted">(${esc(i.cancel_reason)})</small>` : ""}
+          ${i.status === "pending" && ["front_staff", "owner"].includes(Auth.role) ? `<button class="btn btn-sm btn-link text-danger p-0 ms-2" data-cancel="${i.id}">ยกเลิก</button>` : ""}
+          ${i.status === "ready" && canAct ? `<button class="btn btn-sm btn-success py-0 ms-2" data-serve="${i.id}">เสิร์ฟแล้ว</button>` : ""}</div></div>
+      <div class="money">${i.status === "cancelled" ? "-" : money(i.line_total)}</div></div>`).join("") || '<p class="text-muted">ยังไม่มีรายการอาหาร</p>'}</div>
+    <div class="d-flex justify-content-between fs-4 fw-bold mb-1"><span>รวม</span><span class="money">฿${money(s.total_amount)}</span></div>
+    ${s.member_phone ? `<div class="small text-muted mb-2"><i class="bi bi-stars text-warning"></i> สมาชิก ${esc(s.member_phone)} (แต้มสะสม ${s.member_points})</div>` : ""}
+    <div class="d-grid gap-2 mb-3">
+      ${canAct ? `<button class="btn btn-outline-brand" id="btnAdd"><i class="bi bi-plus-circle"></i> สั่งอาหารแทนลูกค้า</button>` : ""}
+      <button class="btn btn-outline-secondary" id="btnQR"><i class="bi bi-qr-code"></i> แสดง QR ให้ลูกค้า</button>
+      ${canAct ? (live.length ? `<button class="btn btn-success btn-lg" id="btnPay"><i class="bi bi-cash-coin"></i> รับชำระเงิน ฿${money(s.total_amount)}</button>`
+        : `<button class="btn btn-outline-danger" id="btnEmpty"><i class="bi bi-x-circle"></i> ปิดบิลเปล่า / เคลียร์โต๊ะ</button>`) : ""}
+    </div>`;
+  $$("[data-cancel]", body).forEach(b => b.onclick = async () => {
+    const r = await formModal({ title: "ยกเลิกรายการ", danger: true, submitLabel: "ยืนยันยกเลิก", fields: [{ name: "reason", label: "เหตุผลการยกเลิก (บังคับ)", required: true, value: "ลูกค้าสั่งผิด" }] });
+    if (!r) return;
+    try { await api(`/order-items/${b.dataset.cancel}/cancel`, { method: "POST", body: { reason: r.reason } }); toast("ยกเลิกแล้ว"); } catch (e) { fail(e); }
+    loadBoard();
+  });
+  $$("[data-serve]", body).forEach(b => b.onclick = () => serve(Number(b.dataset.serve)));
+  $("#btnQR").onclick = () => showQR(s.id);
+  if ($("#btnAdd")) $("#btnAdd").onclick = () => {
+    const p = $("#orderPanel"); p.classList.toggle("d-none");
+    if (!p.classList.contains("d-none") && !p.dataset.ready) mountBuilder(s.id);
+  };
+  if ($("#btnPay")) $("#btnPay").onclick = () => payDialog(s);
+  if ($("#btnEmpty")) $("#btnEmpty").onclick = async () => {
+    if (!await confirmModal("ปิดบิลนี้โดยไม่มีรายการ?", { label: "ปิดบิล" })) return;
+    try { await api(`/sessions/${s.id}/close-empty`, { method: "POST" }); toast("ปิดบิลแล้ว", "success"); oc.hide(); } catch (e) { fail(e); }
+    loadBoard();
+  };
+}
+const id_ = () => curId;
+function mountBuilder(sid) {
+  const p = $("#orderPanel"); p.dataset.ready = "1";
+  builder = new OrderBuilder(p, { submitLabel: "ส่งเข้าครัว", onSubmit: async (items, note) => {
+    await api("/orders", { method: "POST", body: { session_id: sid, items, note } }); toast("ส่งออเดอร์เข้าครัวแล้ว", "success"); loadBoard();
+  } });
+}
+
+function payDialog(s) {
+  const { el, modal } = infoModal("รับชำระเงิน", `<div class="text-center"><div class="text-muted">ยอดที่ต้องชำระ</div><div class="display-5 fw-bold text-brand money">฿${money(s.total_amount)}</div>
+    <div class="text-muted small mb-3">${s.table_no ? "โต๊ะ " + esc(s.table_no) : "สั่งกลับบ้าน"} · ตรวจยอดกับลูกค้าที่เคาน์เตอร์ก่อนกดยืนยัน</div>
+    <div class="d-grid gap-2"><button class="btn btn-success btn-lg" data-m="cash"><i class="bi bi-cash"></i> รับเงินสด</button>
+    <button class="btn btn-primary btn-lg" data-m="qr"><i class="bi bi-qr-code-scan"></i> รับชำระด้วยสแกน QR</button></div></div>`);
+  $$("[data-m]", el).forEach(b => b.onclick = async () => {
+    try {
+      const r = await api(`/sessions/${s.id}/pay`, { method: "POST", body: { method: b.dataset.m } });
+      modal.hide(); oc.hide(); loadBoard();
+      const rm = infoModal("ชำระเงินสำเร็จ", printReceiptHtml(r) + (r.points_earned ? `<div class="alert alert-warning mt-3 mb-0 text-center no-print">สมาชิกได้รับ ${r.points_earned} แต้ม</div>` : "") +
+        `<div class="text-center mt-3 no-print"><button class="btn btn-brand" onclick="window.print()"><i class="bi bi-printer"></i> พิมพ์ใบเสร็จ</button></div>`);
+    } catch (e) { fail(e); loadBoard(); }
+  });
+}
+
+const refresh = debounce(loadBoard, 120);
+connectWS("front", Auth.token, ev => {
+  if (ev.event === "bill.requested") { toast(`${ev.data.table_no ? "โต๊ะ " + ev.data.table_no : "กลับบ้าน"} เรียกเช็กบิล`, "danger"); beep(660, 300); }
+  else if (ev.event === "item.status_changed" && ev.data.status === "ready") { toast("มีอาหารเสร็จ รอเสิร์ฟ", "success"); beep(880, 120); }
+  else if (ev.event === "item.overdue") toast(`รอนานเกินกำหนด: ${ev.data.item_name} (${ev.data.table_no ? "โต๊ะ " + ev.data.table_no : "กลับบ้าน"})`, "warning");
+  else if (ev.event === "order.created") toast(`ออเดอร์ใหม่ ${ev.data.table_no ? "โต๊ะ " + ev.data.table_no : "กลับบ้าน"}`);
+  if (builder && ev.event === "menu.availability_changed") builder.refresh();
+  refresh();
+});
+loadBoard();
+setInterval(loadBoard, 30000);
+</script>
+{% endblock %}
